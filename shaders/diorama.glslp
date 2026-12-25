@@ -1,0 +1,15 @@
+# Diorama: the game's world as a small model on a table. The HUD, the text and the menus stay
+# flat and sharp. Use it with these keys in the [Graphics] part of the settings file:
+#   OutputMethod = OpenGL
+#   Shader = shaders/diorama.glslp
+#
+# The strength of each part is a number at the top of the two .glsl files.
+shaders = 2
+
+# Light and shadow, one time for each game pixel.
+shader0 = diorama-light.glsl
+
+# The tilt and the blur, at the resolution of the window. Then the HUD goes on top.
+shader1 = diorama-view.glsl
+filter_linear1 = true
+wrap_mode1 = clamp_to_edge
