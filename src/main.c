@@ -463,7 +463,8 @@ int main(int argc, char** argv) {
 #else
   if (g_config.output_method == kOutputMethod_OpenGL ||
       g_config.output_method == kOutputMethod_OpenGL_ES) {
-    g_win_flags |= SDL_WINDOW_OPENGL;
+    // Ours: draw at the full resolution of a Retina screen, so shaders keep the pixels sharp.
+    g_win_flags |= SDL_WINDOW_OPENGL | SDL_WINDOW_ALLOW_HIGHDPI;
     OpenGLRenderer_Create(&g_renderer_funcs, (g_config.output_method == kOutputMethod_OpenGL_ES));
   } else {
     g_renderer_funcs = kSdlRendererFuncs;
