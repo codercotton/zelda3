@@ -116,6 +116,11 @@ struct Ppu {
   // right of and textShiftY lines below their place on the SNES screen, also where the frame
   // hides the other layers. Both 0 is off. Not part of save states.
   int16_t textShiftX, textShiftY;
+  // The world picture for a shader (set by the game each frame): the frame again, without BG3
+  // (the HUD and the text), worldOffset bytes after the frame in the buffer. While it is on, the
+  // top byte of the pixels in both pictures is the priority (upper 4 bits) and the layer (lower 4
+  // bits) of PpuPixelPrioBufs, or 0 outside the SNES layers. 0 is off. Not part of save states.
+  size_t worldOffset;
   // Zoom out (set by the game each frame): the iris over the whole frame. While irisOn, window
   // 1 is an ellipse around (irisX, irisY) of the SNES screen, irisRadiusY lines high above and
   // below it and irisRadiusX pixels wide to each side. It is on every line of the frame and

@@ -31,9 +31,7 @@ for sdk in $sdks; do
   mkdir -p "$out"
   rsync -a --exclude '*.o' "$root/src" "$root/snes" "$root/third_party" "$root/Makefile" "$out/"
   cd "$out"
-  # Every source of the Makefile but the OpenGL renderer: iPadOS and tvOS have no desktop OpenGL.
-  srcs=(src/*.c snes/*.c third_party/opus-1.3.1-stripped/opus_decoder_amalgam.c)
-  srcs=(${srcs:#src/(opengl|glsl_shader).c})
+  srcs=(src/*.c snes/*.c third_party/gl_core/gl_core_3_1.c third_party/opus-1.3.1-stripped/opus_decoder_amalgam.c)
   objs=(${srcs/%.c/.o})
   target="arm64-apple-ios$min_os"
   [[ $sdk == appletv* ]] && target="arm64-apple-tvos$min_os"

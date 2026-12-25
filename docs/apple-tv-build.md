@@ -55,7 +55,7 @@ Look at the Apple TV from the Mac:
 - **No Trash.** `SettingsStore.restoreAllDefaults` removes the settings file on tvOS.
 - **No CoreMotion.** The project links it only for iOS (`ZELDA3_IOS_FRAMEWORKS`).
 - **Its own icon.** A tvOS icon is wide (400 x 240) and has layers, which tvOS moves apart when the icon has the focus. The set is `App Icon & Top Shelf Image.brandassets` in `ios/Zelda3/Assets.xcassets`: the Triforce is the front layer, the green is the back layer, and the two Top Shelf pictures show both. `launcher/Scripts/make-icon.swift` draws all of them. The target names the set for tvOS only (`"ASSETCATALOG_COMPILER_APPICON_NAME[sdk=appletv*]"`).
-- SDL2 defines `__IPHONEOS__` on tvOS too (and `__TVOS__`), so each `__IPHONEOS__` path of `src/main.c` applies: the SDL renderer, full screen, a frame in the shape of the screen, the autosave.
+- SDL2 defines `__IPHONEOS__` on tvOS too (and `__TVOS__`), so each `__IPHONEOS__` path of `src/main.c` applies: the SDL renderer (or OpenGL ES for the 3D look), full screen, a frame in the shape of the screen, the autosave.
 
 ## The settings last
 
