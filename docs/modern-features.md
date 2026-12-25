@@ -189,14 +189,14 @@ Where the view stays normal:
 
 ## The 3D look
 
-The Mac game can show the world as a small model on a table. The first-launch setup of the launcher turns it on. The switch is **3D look** in the launcher's Settings, and it works with every style.
+The game can show the world as a small model on a table. It works with every style. On the Mac the first-launch setup turns it on, and the switch is **3D look** in the launcher's Settings. On the iPhone, the iPad and the Apple TV it is off at first, and the switch is **3D Look** in the game's Settings.
 
 - **Tilt.** The world leans back a little, so its far edge is narrower. Black shows beside it.
 - **Shadows.** Link, enemies and other things that move cast a shadow in their own shape. Walls and roofs get a short one.
 - **Soft edges.** The top and the bottom of the picture are out of focus. The middle stays sharp.
 - **Flat on top.** The hearts, the text, the menus, the maps and the title screen stay flat and sharp.
 
-It is a shader, `shaders/diorama.glslp`, and it needs `OutputMethod = OpenGL` and `NewRenderer = 1`. The strength of each part is a number at the top of `shaders/diorama-light.glsl` and `shaders/diorama-view.glsl`; 0 turns a part off. The iPhone, the iPad and the Apple TV do not have it.
+It is a shader, `shaders/diorama.glslp`, and it needs `OutputMethod = OpenGL` and `NewRenderer = 1`. The strength of each part is a number at the top of `shaders/diorama-light.glsl` and `shaders/diorama-view.glsl`; 0 turns a part off. On iOS and tvOS the same setting draws with OpenGL ES.
 
 ## Wide title screen
 

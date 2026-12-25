@@ -1,25 +1,46 @@
 // The start of the iPad app and the Apple TV app. SDL2 starts UIKit, then calls this main
 // (SDL.h names it SDL_main).
 #include <SDL.h>
+#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include "Host.h"
 
-// Copies the settings template, zelda3.ini in the app, to the current folder.
-static void CopyTemplate(void) {
+// Copies a file of the app, |base| and |name|, to the current folder.
+static void CopyFromApp(const char *base, const char *name) {
   char path[4096];
-  char *base = SDL_GetBasePath();
-  snprintf(path, sizeof(path), "%szelda3.ini", base ? base : "");
-  SDL_free(base);
+  snprintf(path, sizeof(path), "%s%s", base, name);
   size_t size;
   void *data = SDL_LoadFile(path, &size);
-  FILE *f = data ? fopen("zelda3.ini", "wb") : NULL;
+  FILE *f = data ? fopen(name, "wb") : NULL;
   if (f) {
     fwrite(data, 1, size, f);
     fclose(f);
   }
   SDL_free(data);
+}
+
+// Copies the settings template, zelda3.ini, and the shaders of the 3D look.
+static void CopyFiles(void) {
+  char path[4096];
+  char *base = SDL_GetBasePath();
+  if (!base)
+    return;
+  CopyFromApp(base, "zelda3.ini");
+  mkdir("shaders", 0755);
+  snprintf(path, sizeof(path), "%sshaders", base);
+  DIR *dir = opendir(path);
+  for (struct dirent *entry; dir && (entry = readdir(dir)) != NULL; ) {
+    if (entry->d_name[0] == '.')
+      continue;
+    snprintf(path, sizeof(path), "shaders/%s", entry->d_name);
+    CopyFromApp(base, path);
+  }
+  if (dir)
+    closedir(dir);
+  SDL_free(base);
 }
 
 // True while a finger or a pointer's button is down on the game. SDL2 gives a touch as the mouse.
@@ -86,7 +107,7 @@ static int Run(char *program) {
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Zelda3", "The app has no folder for the game.", NULL);
     return 1;
   }
-  CopyTemplate();
+  CopyFiles();
   if (access("zelda3_assets.dat", R_OK) != 0)
     Host_Setup();
   // The saves from the player's other devices. With a slow network the game starts without them.

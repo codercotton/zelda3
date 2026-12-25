@@ -171,6 +171,14 @@ private struct SettingsScreen: View {
                     } footer: {
                         Text(store.currentPreset == nil ? "Custom: the settings match no style." : "")
                     }
+                    if store.hasDiorama {
+                        Section("Picture") {
+                            Toggle(isOn: Binding(get: { store.diorama }, set: { store.diorama = $0 })) {
+                                Text("3D Look")
+                                Text("The world leans back like a small model on a table, with shadows and soft edges. Hearts, text and menus stay flat and sharp.")
+                            }
+                        }
+                    }
                     Section {
                         Toggle(isOn: Binding(get: { store.musicMode != nil }, set: { music.turn($0, in: store) })) {
                             Text("Orchestral Music")

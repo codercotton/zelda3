@@ -1,8 +1,9 @@
 import Foundation
 
-/// The 3D look on the Mac: the game's world as a small model, drawn by the shader
-/// `shaders/diorama.glslp`. It is two settings, because a shader needs the OpenGL output. It is
-/// not part of a style, so a change to it keeps the style.
+/// The 3D look: the game's world as a small model, drawn by the shader `shaders/diorama.glslp`.
+/// It is two settings, because a shader needs the OpenGL output (OpenGL ES on iOS and tvOS,
+/// which `src/main.c` chooses by itself). It is not part of a style, so a change to it keeps the
+/// style.
 extension SettingsStore {
     static let dioramaShader = "shaders/diorama.glslp"
     static let output = SettingsSchema.setting(.graphics, "OutputMethod")
