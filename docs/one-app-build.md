@@ -6,6 +6,7 @@
 
 - `Contents/MacOS/Zelda3Launcher`: the one program. It is the launcher (SwiftUI) with the game and SDL2 linked in. With `--game` as its first argument it is the game, and it takes the game's own arguments after that (`--game --extract-assets`). The launcher starts it that way for setup and for Play, as a second process. So the game's `exit` calls and its global state stay out of the launcher.
 - `Contents/Resources/zelda3.ini`: the default settings (the template).
+- `Contents/Resources/shaders`: the shader of the 3D look (`docs/modern-features.md`).
 
 The program is universal (arm64 and x86_64) and runs on macOS 15 and later. It links only system libraries. On a Mac with the team's "Apple Development" identity, Xcode signs the app for the team, so the app can keep the saves in iCloud (`docs/icloud-saves.md`). Else the app has an ad-hoc signature. Both are enough on the Mac that built it. Another Mac needs a Developer ID signature and notarization, which are not set up.
 
@@ -27,18 +28,18 @@ Pass extra compiler flags to `make` in `CC`, never in `CFLAGS` on the command li
 `GameInstall.locate` looks in this order:
 
 1. A source folder above the app. The app in `launcher/build` uses the repo, so `make` builds stay in use during development.
-2. The game inside the app (`GameInstall.bundled`: the app's own program, with `--game`). The game's files go in `~/Library/Application Support/Zelda3`: `zelda3.ini`, `zelda3.user.ini`, `zelda3.sfc`, `zelda3_assets.dat` and `saves/`.
+2. The game inside the app (`GameInstall.bundled`: the app's own program, with `--game`). The game's files go in `~/Library/Application Support/Zelda3`: `zelda3.ini`, `zelda3.user.ini`, `zelda3.sfc`, `zelda3_assets.dat`, `shaders/` and `saves/`.
 3. The folder the player chose before.
 4. `~/code/zelda3`.
 
-The game reads its settings, assets and saves from its current folder. So at start the app copies its `zelda3.ini` into the Application Support folder (`GameInstall.prepare`). A copy that differs, from an older app, is replaced. The launcher never writes `zelda3.ini`; the player's settings go in `zelda3.user.ini`.
+The game reads its settings, shaders, assets and saves from its current folder. So at start the app copies its `zelda3.ini` and its shaders into the Application Support folder (`GameInstall.prepare`). A copy that differs, from an older app, is replaced. To change a shader, save it in `shaders` under a new name and choose it in Advanced, Graphics. The launcher never writes `zelda3.ini`; the player's settings go in `zelda3.user.ini`.
 
 ## Setup in the one-app build
 
 1. The player chooses the ROM. `RomCheck` checks its SHA-1. A 512-byte copier header is allowed.
 2. The app copies the ROM to `zelda3.sfc` in the Application Support folder.
 3. The app runs its own program there as the game: `Zelda3Launcher --game --extract-assets`. It takes less than a second.
-4. The app applies the Modern style and turns on full screen (`Preset.firstLaunchValues`).
+4. The app applies the Modern style and turns on full screen (`Preset.firstLaunchValues`) and the 3D look (`SettingsStore.applyFirstLaunch`).
 
 ## The asset extractor
 

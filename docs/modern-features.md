@@ -187,6 +187,17 @@ Where the view stays normal:
 - The dungeon map and the world map show the normal view.
 - The bird flies in from the edge of the normal view, so it appears inside the bigger view.
 
+## The 3D look
+
+The Mac game can show the world as a small model on a table. The first-launch setup of the launcher turns it on. The switch is **3D look** in the launcher's Settings, and it works with every style.
+
+- **Tilt.** The world leans back a little, so its far edge is narrower. Black shows beside it.
+- **Shadows.** Link, enemies and other things that move cast a shadow in their own shape. Walls and roofs get a short one.
+- **Soft edges.** The top and the bottom of the picture are out of focus. The middle stays sharp.
+- **Flat on top.** The hearts, the text, the menus, the maps and the title screen stay flat and sharp.
+
+It is a shader, `shaders/diorama.glslp`, and it needs `OutputMethod = OpenGL` and `NewRenderer = 1`. The strength of each part is a number at the top of `shaders/diorama-light.glsl` and `shaders/diorama-view.glsl`; 0 turns a part off. The iPhone, the iPad and the Apple TV do not have it.
+
 ## Wide title screen
 
 Key: `WideTitleScreen = 1`. In the launcher: Settings → Advanced… → Modern, "Wide title screen". On the iPad: the gear, Modern, "Wide title screen". Needs an `ExtendedAspectRatio` wider than 4:3 and `NewRenderer = 1`.

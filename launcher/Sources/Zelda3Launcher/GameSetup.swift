@@ -6,8 +6,8 @@ import UniformTypeIdentifiers
 /// The first-launch setup. It checks the ROM the person chooses and copies it
 /// into the game folder. Then it builds the game (a source folder, with `make`)
 /// or runs the game inside the app to extract its assets (the one-app build).
-/// Last it applies the Modern preset (`Preset.default`) and full screen. Steps
-/// that are already done are skipped.
+/// Last it applies the Modern preset (`Preset.default`), full screen and the 3D look.
+/// Steps that are already done are skipped.
 @MainActor @Observable
 final class GameSetup {
     enum StepID: CaseIterable {
@@ -135,7 +135,7 @@ final class GameSetup {
             }
             steps.append(Step(id: .build, title: buildTitle, state: needsBinary || needsAssets ? .waiting : .alreadyDone))
         }
-        steps.append(Step(id: .settings, title: "Apply the Modern settings, in full screen", state: .waiting))
+        steps.append(Step(id: .settings, title: "Apply the Modern settings and the 3D look, in full screen", state: .waiting))
     }
 
     /// True when the game folder already holds a US ROM.
