@@ -177,7 +177,7 @@ private struct SettingsScreen: View {
                             Text(music.status(store))
                         }
                     } footer: {
-                        Text("Recorded tracks in place of the game's own music. You can play while they download. A new track starts when the music changes.")
+                        Text(.init("Recorded tracks in place of the game's own music. You can play while they download. A new track starts when the music changes. " + CloudMusic.credit))
                     }
                     .task { music.update(store) }
                     Section("Character") {

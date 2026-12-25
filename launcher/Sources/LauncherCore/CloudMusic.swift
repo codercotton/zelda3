@@ -176,6 +176,11 @@ extension GameCloud {
 @MainActor @Observable
 public final class CloudMusic {
     public static let shared = CloudMusic()
+    /// The credit below the switch, in Markdown. The pack is other people's work: no app holds it.
+    public static let credit = """
+        No tracks come with this app. We use the [Master Orchestral Set by JUD6MENT](https://www.youtube.com/watch?v=Vd-RK6hgg_U). \
+        Its page credits the artists.
+        """
     /// The pack in iCloud. Nil with none, and before iCloud answered.
     private var pack: MusicPack?
     public private(set) var busy = false

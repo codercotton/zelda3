@@ -423,7 +423,7 @@ The secret detector gem's pulses near a secret need this key too. With it off, t
 
 Key: `EnableMSU`. In the launcher: Settings → "Orchestral music". On the iPad and the Apple TV: Settings → "Orchestral Music".
 
-Recorded tracks play in place of the game's own music. You need an MSU-1 music pack on your Mac; the game brings none.
+Recorded tracks play in place of the game's own music. You need an MSU-1 music pack on your Mac; the game brings none. We use the [Master Orchestral Set by JUD6MENT](https://www.youtube.com/watch?v=Vd-RK6hgg_U); its page credits the artists. The same credit stands below the switch in the launcher and in the app.
 
 1. Put the pack's files in the game folder on the Mac: `msu/alttp_msu-1.pcm`, and so on.
 2. In the launcher, turn on "Orchestral music", then "Share with iPad and Apple TV". The tracks go to your own iCloud and use its storage. A pack can be over 400 MB.

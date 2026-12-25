@@ -23,7 +23,7 @@ This fork exists only because of the work that others did first.
 - **spannerism's Zelda 3 JP disassembly**, and the other disassemblies that gave names to the game's functions and variables. Upstream thanks them, and so do we.
 - **[SDL2](https://www.libsdl.org/)**, **[Opus](https://opus-codec.org/)**, **[stb](https://github.com/nothings/stb)**, and gl_core, which the game uses.
 - **The sprite artists** of the [sprites-gfx collection](https://snesrev.github.io/sprites-gfx/), for the looks that Link can wear.
-<!-- SOUNDTRACK CREDIT: add a line here with the pack's exact name, its maker, and the link. Also fill the mark under "Features". -->
+- **[Master Orchestral Set by JUD6MENT](https://www.youtube.com/watch?v=Vd-RK6hgg_U)** (August 2023): the music in our video. Its page credits the artists of each track, among them The Noble Demon, Zreo, The Game Brass, Taylor Davis, and Hyrule Symphony.
 - **ZeldaAlttPSNESRecomp**, another project, showed that the overworld can be one space. We studied the idea and wrote our own code.
 
 If you like this fork, please give [the original](https://github.com/snesrev/zelda3) a star too. Its Discord server is https://discord.gg/AJJbJAzNNJ. Please report bugs of this fork here, not there.
@@ -56,8 +56,7 @@ The launcher has three styles. **Modern** turns the features on, except a few ch
 
 - On-screen controls for the iPhone and the iPad: a D-pad and all the buttons show over the game, so you need no controller.
 - The game data, the saves, the character sprites, and your own music pack can go between your Mac, iPhone, iPad, and Apple TV through your own iCloud. Then only one device needs the ROM. This needs a build signed with an Apple developer account ([why](docs/icloud-saves.md)).
-- Orchestral music: the game can play an MSU-1 music pack in place of its own music. The pack is not part of this project or of its downloads. You bring your own.
-  <!-- SOUNDTRACK CREDIT: name the pack here and link to it. -->
+- Orchestral music: the game can play an MSU-1 music pack in place of its own music. The pack is not part of this project or of its downloads. You bring your own. We use the [Master Orchestral Set by JUD6MENT](https://www.youtube.com/watch?v=Vd-RK6hgg_U).
 - A small local web page with the game's state, for a second screen or a stream. It is off by default, and only your own computer can read it.
 
 Each feature, its key, and its limits are in [docs/modern-features.md](docs/modern-features.md).

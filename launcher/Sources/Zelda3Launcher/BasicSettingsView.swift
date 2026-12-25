@@ -37,6 +37,7 @@ struct BasicSettingsView: View {
                         Text(music.shareStatus(store))
                     }
                     .disabled(!music.isShared && (store.musicMode == nil || store.musicFiles.all.isEmpty))
+                    Text(.init(CloudMusic.credit)).font(.callout).foregroundStyle(.secondary)
                 }
                 .task { music.update(store) }
                 Section("Character") {
