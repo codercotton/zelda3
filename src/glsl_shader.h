@@ -33,6 +33,7 @@ typedef struct GlslUniforms {
   GlslTextureUniform Pass[kGlslMaxPasses];
   GlslTextureUniform PassPrev[kGlslMaxPasses];
   int Texture[kGlslMaxTextures];
+  int WorldTexture, HasWorld;
 } GlslUniforms;
 
 typedef struct GlslPass {
@@ -89,6 +90,10 @@ typedef struct GlslShader {
   uint frame_count;
   int max_prev_frame;
   GlTextureWithSize prev_frame[8];
+  // Ours: a shader with the uniform WorldTexture gets the world picture (Ppu.worldOffset), as
+  // large as the frame. world_texture is 0 in a frame with none; HasWorld is then 0.
+  bool wants_world;
+  uint world_texture;
 } GlslShader;
 
 GlslShader *GlslShader_CreateFromFile(const char *filename, bool opengl_es);

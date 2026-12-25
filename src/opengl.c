@@ -14,7 +14,8 @@ static uint8 *g_screen_buffer;
 static size_t g_screen_buffer_size;
 static int g_draw_width, g_draw_height;
 static unsigned int g_program, g_VAO;
-static GlTextureWithSize g_texture;
+static GlTextureWithSize g_texture, g_world_texture;
+static bool g_has_world;
 static GlslShader *g_glsl_shader;
 static bool g_opengl_es;
 
@@ -62,6 +63,7 @@ static bool OpenGLRenderer_Init(SDL_Window *window) {
   }
 
   glGenTextures(1, &g_texture.gl_texture);
+  glGenTextures(1, &g_world_texture.gl_texture);
 
   static const float kVertices[] = {
     // positions          // texture coords
@@ -184,13 +186,33 @@ static void OpenGLRenderer_BeginDraw(int width, int height, uint8 **pixels, int 
   if (size > g_screen_buffer_size) {
     g_screen_buffer_size = size;
     free(g_screen_buffer);
-    g_screen_buffer = malloc(size * 4);
+    g_screen_buffer = malloc(size * 4 * 2);  // the frame, and the world picture
   }
 
   g_draw_width = width;
   g_draw_height = height;
+  g_has_world = false;
   *pixels = g_screen_buffer;
   *pitch = width * 4;
+}
+
+// Ours: after BeginDraw, where to draw the world picture of this frame (Ppu.worldOffset), or
+// NULL when no shader wants it.
+uint8 *OpenGLRenderer_WorldPixels() {
+  g_has_world = g_glsl_shader != NULL && g_glsl_shader->wants_world;
+  return g_has_world ? g_screen_buffer + (size_t)g_draw_width * g_draw_height * 4 : NULL;
+}
+
+static void UploadTexture(GlTextureWithSize *texture, const uint8 *pixels) {
+  GLenum type = g_opengl_es ? GL_UNSIGNED_BYTE : GL_UNSIGNED_INT_8_8_8_8_REV;
+  glBindTexture(GL_TEXTURE_2D, texture->gl_texture);
+  if (g_draw_width == texture->width && g_draw_height == texture->height) {
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, g_draw_width, g_draw_height, GL_BGRA, type, pixels);
+  } else {
+    texture->width = g_draw_width;
+    texture->height = g_draw_height;
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, g_draw_width, g_draw_height, 0, GL_BGRA, type, pixels);
+  }
 }
 
 static void OpenGLRenderer_EndDraw() {
@@ -210,20 +232,12 @@ static void OpenGLRenderer_EndDraw() {
   int viewport_x = (drawable_width - viewport_width) >> 1;
   int viewport_y = (drawable_height - viewport_height) >> 1;
 
-  glBindTexture(GL_TEXTURE_2D, g_texture.gl_texture);
-  if (g_draw_width == g_texture.width && g_draw_height == g_texture.height) {
-    if (!g_opengl_es)
-      glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, g_draw_width, g_draw_height, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, g_screen_buffer);
-    else
-      glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, g_draw_width, g_draw_height, GL_BGRA, GL_UNSIGNED_BYTE, g_screen_buffer);
-  } else {
-    g_texture.width = g_draw_width;
-    g_texture.height = g_draw_height;
-    if (!g_opengl_es)
-      glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, g_draw_width, g_draw_height, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, g_screen_buffer);
-    else
-      glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, g_draw_width, g_draw_height, 0, GL_BGRA, GL_UNSIGNED_BYTE, g_screen_buffer);
+  if (g_has_world) {
+    UploadTexture(&g_world_texture, g_screen_buffer + (size_t)g_draw_width * g_draw_height * 4);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
   }
+  UploadTexture(&g_texture, g_screen_buffer);
 
   glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
   glClear(GL_COLOR_BUFFER_BIT);
@@ -237,6 +251,7 @@ static void OpenGLRenderer_EndDraw() {
     glBindVertexArray(g_VAO);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
   } else {
+    g_glsl_shader->world_texture = g_has_world ? g_world_texture.gl_texture : 0;
     GlslShader_Render(g_glsl_shader, &g_texture, viewport_x, viewport_y, viewport_width, viewport_height);
   }
 

@@ -147,6 +147,16 @@ static SDL_HitTestResult HitTestCallback(SDL_Window *win, const SDL_Point *pt, v
   return SDL_HITTEST_NORMAL;
 }
 
+uint8 *OpenGLRenderer_WorldPixels();
+
+// Ours: does the frame show the game's world? Not the screens before the game (modules 0 to 5),
+// the story (20), the maps, or a frame at 4 times the resolution.
+static bool FrameShowsWorld(int render_scale) {
+  bool dungeon_map = main_module_index == 14 && submodule_index == 3;
+  return render_scale == 1 && (g_ppu_render_flags & kPpuRenderFlags_NewRenderer) && g_zenv.ppu->mode == 1 &&
+         main_module_index > 5 && main_module_index != 20 && !dungeon_map;
+}
+
 static void DrawPpuFrameWithPerf() {
   int render_scale = PpuGetCurrentRenderScale(g_zenv.ppu, g_ppu_render_flags);
   uint8 *pixel_buffer = 0;
@@ -166,6 +176,11 @@ static void DrawPpuFrameWithPerf() {
   g_renderer_funcs.BeginDraw(width * render_scale,
                              height * render_scale,
                              &pixel_buffer, &pitch);
+  g_zenv.ppu->worldOffset = 0;
+#ifndef __IPHONEOS__
+  uint8 *world = FrameShowsWorld(render_scale) ? OpenGLRenderer_WorldPixels() : NULL;
+  g_zenv.ppu->worldOffset = world ? world - pixel_buffer : 0;
+#endif
   if (g_display_perf || g_config.display_perf_title) {
     static float history[64], average;
     static int history_pos;

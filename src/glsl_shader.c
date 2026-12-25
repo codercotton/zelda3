@@ -342,6 +342,9 @@ static void GlslShader_GetUniforms(GlslShader *gs) {
     GlslTexture *t = gs->first_texture;
     for (int j = 0; t != NULL; t = t->next, j++)
       p->unif.Texture[j] = glGetUniformLocation(program, t->id);
+    p->unif.WorldTexture = glGetUniformLocation(program, "WorldTexture");
+    p->unif.HasWorld = glGetUniformLocation(program, "HasWorld");
+    gs->wants_world |= p->unif.WorldTexture >= 0;
     for (GlslParam *pa = gs->first_param; pa != NULL; pa = pa->next)
       pa->uniform[pass_idx] = glGetUniformLocation(program, pa->id);
   }
@@ -551,6 +554,9 @@ static void GlslShader_SetShaderVars(GlslShader *gs, RenderCtx *ctx, int pass) {
   int tctr = 0;
   for (GlslTexture *t = gs->first_texture; t; t = t->next, tctr++)
     RenderCtx_SetTexture(ctx, p->unif.Texture[tctr], t->gl_texture);
+  RenderCtx_SetTexture(ctx, p->unif.WorldTexture, gs->world_texture ? gs->world_texture : gs->pass[0].gl_texture);
+  if (p->unif.HasWorld >= 0)
+    glUniform1i(p->unif.HasWorld, gs->world_texture != 0);
   // PassX uniforms
   for (int i = 1; i < pass; i++)
     RenderCtx_SetGlslTextureUniform(ctx, &p->unif.Pass[i], gs->pass[i].width, gs->pass[i].height, gs->pass[i].gl_texture);
