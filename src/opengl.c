@@ -10,6 +10,7 @@
 #define CODE(...) #__VA_ARGS__
 
 static SDL_Window *g_window;
+static SDL_GLContext g_context;
 static uint8 *g_screen_buffer;
 static size_t g_screen_buffer_size;
 static int g_draw_width, g_draw_height;
@@ -38,8 +39,11 @@ static void GL_APIENTRY MessageCallback(GLenum source,
 
 static bool OpenGLRenderer_Init(SDL_Window *window) {
   g_window = window;
-  SDL_GLContext context = SDL_GL_CreateContext(window);
-  (void)context;
+  g_context = SDL_GL_CreateContext(window);
+  if (g_context == NULL) {
+    printf("Failed to create the OpenGL context: %s\n", SDL_GetError());
+    return false;
+  }
 
   SDL_GL_SetSwapInterval(1);
   ogl_LoadFunctions();
@@ -177,7 +181,15 @@ static bool OpenGLRenderer_Init(SDL_Window *window) {
   return true;
 }
 
+// Ours: the iPad app starts the game again in the same process, and then this renderer too.
 static void OpenGLRenderer_Destroy() {
+  if (g_glsl_shader)
+    GlslShader_Destroy(g_glsl_shader);
+  g_glsl_shader = NULL;
+  memset(&g_texture, 0, sizeof(g_texture));
+  memset(&g_world_texture, 0, sizeof(g_world_texture));
+  SDL_GL_DeleteContext(g_context);
+  g_context = NULL;
 }
 
 static void OpenGLRenderer_BeginDraw(int width, int height, uint8 **pixels, int *pitch) {
@@ -275,6 +287,11 @@ void OpenGLRenderer_Create(struct RendererFuncs *funcs, bool use_opengl_es) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+    // Ours: SDL2's defaults give a screen of 16 bits a pixel on iOS, and a depth buffer.
+    SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
+    SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
+    SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
+    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
   }
   *funcs = kOpenGLRendererFuncs;
 }

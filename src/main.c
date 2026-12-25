@@ -176,11 +176,8 @@ static void DrawPpuFrameWithPerf() {
   g_renderer_funcs.BeginDraw(width * render_scale,
                              height * render_scale,
                              &pixel_buffer, &pitch);
-  g_zenv.ppu->worldOffset = 0;
-#ifndef __IPHONEOS__
   uint8 *world = FrameShowsWorld(render_scale) ? OpenGLRenderer_WorldPixels() : NULL;
   g_zenv.ppu->worldOffset = world ? world - pixel_buffer : 0;
-#endif
   if (g_display_perf || g_config.display_perf_title) {
     static float history[64], average;
     static int history_pos;
@@ -280,6 +277,7 @@ static bool SdlRenderer_Init(SDL_Window *window) {
 static void SdlRenderer_Destroy() {
   SDL_DestroyTexture(g_texture);
   SDL_DestroyRenderer(g_renderer);
+  g_renderer = NULL;
 }
 
 // Ours: the texture is larger than most frames, and a linear filter also reads the texels
@@ -358,21 +356,29 @@ void Host_Rumble(float low, float high, double seconds);
 int Host_TouchButtons(void);
 void Host_SideInsets(float insets[2]);
 static bool g_start_again;
+static bool g_fills_screen;
 bool Zelda3_StartsAgain(void) { return g_start_again; }
 
 // Ours: fits the frame in the app's window. The window's size and its safe area can change at any
 // time: a hinge, a turn of the device, another app beside it.
 static void FitFrameInWindow(void) {
-  int w, h, logical_w, logical_h;
-  if (SDL_GetRendererOutputSize(g_renderer, &w, &h) != 0 || w <= 0 || h <= 0)
+  int w = 0, h = 0, logical_w, logical_h;
+  if (g_renderer)
+    SDL_GetRendererOutputSize(g_renderer, &w, &h);
+  else
+    SDL_GL_GetDrawableSize(g_window, &w, &h);
+  if (w <= 0 || h <= 0)
     return;
   // The frame has the screen's shape and fills a window of about that shape. In a window of
   // another shape it keeps its own shape, with bars. |part|: its part of the window's width.
   float part = (float)h * g_snes_width / ((float)w * g_snes_height);
-  bool fills = g_config.ignore_aspect_ratio && part > 0.95f && part < 1.05f;
-  SDL_RenderGetLogicalSize(g_renderer, &logical_w, &logical_h);
-  if ((logical_w == 0) != fills)
-    SDL_RenderSetLogicalSize(g_renderer, fills ? 0 : g_snes_width, fills ? 0 : g_snes_height);
+  bool fills = g_fills_screen && part > 0.95f && part < 1.05f;
+  g_config.ignore_aspect_ratio = fills;  // the OpenGL renderer reads it at each frame
+  if (g_renderer) {
+    SDL_RenderGetLogicalSize(g_renderer, &logical_w, &logical_h);
+    if ((logical_w == 0) != fills)
+      SDL_RenderSetLogicalSize(g_renderer, fills ? 0 : g_snes_width, fills ? 0 : g_snes_height);
+  }
   if (fills || part > 1)
     part = 1;
   Host_SideInsets(g_host_side_insets);
@@ -419,6 +425,7 @@ int main(int argc, char** argv) {
     if (width >= 256 && width <= 256 + 2 * 96)
       g_config.ignore_aspect_ratio = true;
   }
+  g_fills_screen = g_config.ignore_aspect_ratio;
 #endif
   // 96 is the widest side space of a screen that is not zoomed out.
   g_zenv.ppu->extraLeftRight = UintMin(g_config.extended_aspect_ratio, 96);
@@ -470,21 +477,21 @@ int main(int argc, char** argv) {
   int window_width  = custom_size ? g_config.window_width  : g_current_window_scale * g_snes_width;
   int window_height = custom_size ? g_config.window_height : g_current_window_scale * g_snes_height;
 
+  bool opengl_es = g_config.output_method == kOutputMethod_OpenGL_ES;
+  bool opengl = opengl_es || g_config.output_method == kOutputMethod_OpenGL;
 #ifdef __IPHONEOS__
-  // Ours: iPadOS has no desktop OpenGL, so the SDL renderer draws (with Metal). The frame
-  // fills the screen, at the screen's full resolution.
+  // Ours: the frame fills the screen, at the screen's full resolution. iOS and tvOS have no
+  // OpenGL but OpenGL ES.
   g_win_flags = SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_ALLOW_HIGHDPI;
-  g_renderer_funcs = kSdlRendererFuncs;
-#else
-  if (g_config.output_method == kOutputMethod_OpenGL ||
-      g_config.output_method == kOutputMethod_OpenGL_ES) {
+  opengl_es = opengl;
+#endif
+  if (opengl) {
     // Ours: draw at the full resolution of a Retina screen, so shaders keep the pixels sharp.
     g_win_flags |= SDL_WINDOW_OPENGL | SDL_WINDOW_ALLOW_HIGHDPI;
-    OpenGLRenderer_Create(&g_renderer_funcs, (g_config.output_method == kOutputMethod_OpenGL_ES));
+    OpenGLRenderer_Create(&g_renderer_funcs, opengl_es);
   } else {
     g_renderer_funcs = kSdlRendererFuncs;
   }
-#endif
 
   SDL_Window* window = SDL_CreateWindow(kWindowTitle, SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, window_width, window_height, g_win_flags);
   if(window == NULL) {
@@ -494,7 +501,13 @@ int main(int argc, char** argv) {
   g_window = window;
   SDL_SetWindowHitTest(window, HitTestCallback, NULL);
 
-  if (!g_renderer_funcs.Initialize(window))
+  bool initialized = g_renderer_funcs.Initialize(window);
+  if (!initialized && opengl) {
+    // Ours: a system with no OpenGL draws without the shader.
+    g_renderer_funcs = kSdlRendererFuncs;
+    initialized = g_renderer_funcs.Initialize(window);
+  }
+  if (!initialized)
     return 1;
 
   SDL_AudioDeviceID device = 0;
