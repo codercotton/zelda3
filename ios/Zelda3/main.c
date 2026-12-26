@@ -105,12 +105,18 @@ static int Run(char *program) {
     // button opens the settings screen (Settings.swift).
     SDL_SetHint(SDL_HINT_TV_REMOTE_AS_JOYSTICK, "0");
 #endif
+    // A signal to end ends the app at once. SDL2 would keep it for the game's loop, which stands
+    // still under the settings screen. The game has saved: it saves when it loses the focus.
+    SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
     result = zelda3_main(1, args);
   } while (Zelda3_StartsAgain());
   return result;
 }
 
 int main(int argc, char **argv) {
+  // The tests in ios/Zelda3Tests run inside the app, in place of the game.
+  if (getenv("XCTestBundlePath"))
+    return 0;
   // SDL2 does not end the app when main returns: the app would stay open on a black screen.
   exit(Run(argv[0]));
 }

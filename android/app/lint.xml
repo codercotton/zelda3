@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SDL2's Java code is not ours to change: lint reads only the code of this app. -->
+<lint>
+    <issue id="all">
+        <ignore regexp="org/libsdl/app" />
+    </issue>
+    <issue id="MissingApplicationIcon" severity="error" />
+</lint>

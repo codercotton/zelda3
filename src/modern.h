@@ -69,6 +69,10 @@ extern bool g_host_has_settings, g_host_wants_settings;
 // The parts of the frame's width that the device's camera takes at the left and the right. The
 // HUD in the corners stays clear of them. The iPhone app sets them; 0 elsewhere.
 extern float g_host_side_insets[2];
+// The letters that the game's texts show for the SNES buttons A, B, X and Y, as places in "ABXY".
+// The PC version sets them on a Steam Deck, whose own letters are at other places.
+extern uint8 g_host_buttons[4];
+enum { kButtonGlyphs = 91 };  // the four buttons in the dialogue font
 // A zoom key (Zoom_Key) while a map is open: 1 zooms in as R does, -1 out as L does.
 void DetailedMap_ZoomKey(int dir);
 void DetailedMap_Open(void);
@@ -109,8 +113,27 @@ bool Vibration_Take(uint16 *low, uint16 *high, uint32 *ms);
 // The horse's head, 16x16, for the call tile of the item bar (src/horse.c).
 void Horse_DrawIcon(OverlayCtx *ctx, int x, int y);
 void LockOn_BeforeFrame(void);
+// A shot or a loose piece of an enemy.
+bool LockOn_IsShot(int k);
+// The features for the next frame. The thumb that holds the on-screen L (touch) can't steer too,
+// so that L always toggles the lock. L on a controller or a keyboard (buttons) follows the
+// player's setting (config). With no L down the type stays, for the lock that is on.
+uint32 LockOn_ChooseType(uint32 features, uint32 config, int buttons, int touch);
 void LockOn_AfterFrame(void);
 void LockOn_Draw(OverlayCtx *ctx);
+
+// Fog of war (src/fog.c, key FogOfWar).
+// Does the game draw the fog now (outdoors, not in a special area)?
+bool Fog_Active(void);
+// Clears the land around Link.
+void Fog_AfterFrame(void);
+// Gives the PPU the fog of this frame. Only sets PPU drawing fields.
+void Fog_ConfigurePpu(void);
+// The dark hides sprite |k|.
+bool Fog_HidesSprite(int k);
+// How clear a cell of kModernSlot_FogCellSize pixels is, with its soft edge: 0 to 256. The
+// detailed map shows the same fog.
+int Fog_CellClear(int world, int cx, int cy);
 
 // Companion API (src/companion_api.c): a local HTTP server that only reads the game.
 // Init takes the port (0 is off). The main loop polls it once a frame, between frames.

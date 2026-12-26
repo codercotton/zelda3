@@ -26,7 +26,7 @@ public enum GameCloud {
 
     /// Gives the file to iCloud, when iCloud does not have the same file already.
     public static func put(_ file: URL) async throws -> Outcome {
-        guard let database = try await database() else { return .noAccount }
+        guard let database = try await PlayersCloud.current.database() else { return .noAccount }
         let hash = try sha256(file)
         let old = try await record(in: database, keys: [hashKey])
         if old?[hashKey] as? String == hash { return .same }
@@ -39,7 +39,7 @@ public enum GameCloud {
 
     /// Writes the file from iCloud, when it is not the same file already.
     public static func get(_ file: URL) async throws -> Outcome {
-        guard let database = try await database() else { return .noAccount }
+        guard let database = try await PlayersCloud.current.database() else { return .noAccount }
         // With a file here, ask for the hash alone first: the file itself is a long download.
         if let mine = try? sha256(file) {
             guard let head = try await record(in: database, keys: [hashKey]) else { return .missing }
@@ -84,19 +84,19 @@ public enum GameCloud {
     /// of the files that changed in `saves`, or nil with no iCloud account or no CloudKit in
     /// the build. `zone` is for a test, which must stay away from the player's saves.
     public static func syncSaves(_ saves: URL, zone: String = "Saves") async throws -> [String]? {
-        guard let database = try await database() else { return nil }
+        guard let database = try await PlayersCloud.current.database() else { return nil }
         return try await sync(saves, with: database, zone: zone, makesZone: true, isFile: SaveSync.isSave)
     }
 
     /// `syncSaves` for the files of any folder that `isFile` takes. Without `makesZone` it does
     /// nothing and returns nil when iCloud has no such zone.
-    static func sync(_ folder: URL, with database: CKDatabase, zone: String, makesZone: Bool,
+    static func sync(_ folder: URL, with database: any CloudStore, zone: String, makesZone: Bool,
                      isFile: @escaping @Sendable (String) -> Bool) async throws -> [String]? {
         // A request with no end keeps every later sync waiting (`SaveSync.runAll`).
         let limits = CKOperation.Configuration()
         limits.timeoutIntervalForRequest = 15
         limits.timeoutIntervalForResource = 60
-        return try await database.configuredWith(configuration: limits) { database in
+        return try await database.with(limits) { database in
             let zoneID = CKRecordZone.ID(zoneName: zone)
             let fm = FileManager.default
             // iCloud's files with their dates, and not the files: a file is a download of its own.
@@ -109,7 +109,7 @@ public enum GameCloud {
             let plan = SaveSync.plan(mine: mine, theirs: theirs.compactMapValues { $0[dateKey] as? Date }, isFile: isFile)
             var changed: [String] = []
             if !plan.take.isEmpty {
-                for (id, result) in try await database.records(for: plan.take.compactMap { theirs[$0]?.recordID }) {
+                for (id, result) in try await database.records(for: plan.take.compactMap { theirs[$0]?.recordID }, desiredKeys: nil) {
                     let (record, file) = (try result.get(), folder.appending(path: id.recordName))
                     guard let source = (record[fileKey] as? CKAsset)?.fileURL, let date = record[dateKey] as? Date else { continue }
                     if try SaveSync.makesRoom(for: source, name: id.recordName, in: folder) {
@@ -128,7 +128,7 @@ public enum GameCloud {
                     return record
                 }
                 // A record that another device changed since the list stays: the next sync compares again.
-                for result in try await database.modifyRecords(saving: records, deleting: [], atomically: false).saveResults.values {
+                for result in try await database.modifyRecords(saving: records, deleting: [], savePolicy: .ifServerRecordUnchanged, atomically: false).saveResults.values {
                     if case .failure(let error) = result, (error as? CKError)?.code != .serverRecordChanged { throw error }
                 }
             }
@@ -137,16 +137,15 @@ public enum GameCloud {
     }
 
     /// The records of a zone by name, with the fields in `keys`, or nil when iCloud has no such zone.
-    static func records(in database: CKDatabase, zone: CKRecordZone.ID, keys: [CKRecord.FieldKey]) async throws -> [String: CKRecord]? {
+    static func records(in database: any CloudStore, zone: CKRecordZone.ID, keys: [CKRecord.FieldKey]) async throws -> [String: CKRecord]? {
         var found: [String: CKRecord] = [:]
         do {
-            var token: CKServerChangeToken?
-            var more = true
-            while more {
-                let page = try await database.recordZoneChanges(inZoneWith: zone, since: token, desiredKeys: keys)
-                for (id, change) in page.modificationResultsByID { found[id.recordName] = try change.get().record }
-                (token, more) = (page.changeToken, page.moreComing)
-            }
+            var start: (any Sendable)?
+            repeat {
+                let page = try await database.page(of: zone, from: start, keys: keys)
+                for record in page.records { found[record.recordID.recordName] = record }
+                start = page.next
+            } while start != nil
             return found
         } catch let error as CKError where error.code == .zoneNotFound || error.code == .userDeletedZone {
             return nil
@@ -156,11 +155,11 @@ public enum GameCloud {
     /// Removes a zone from iCloud: the music pack, or a test's own zone. After a zone of saves
     /// went, each device gives the saves that it has again at its next sync.
     public static func forget(zone: String) async throws {
-        try await database()?.deleteRecordZone(withID: CKRecordZone.ID(zoneName: zone))
+        _ = try await PlayersCloud.current.database()?.deleteRecordZone(withID: CKRecordZone.ID(zoneName: zone))
     }
 
     /// The player's own database, or nil with no iCloud account or no CloudKit in the build.
-    static func database() async throws -> CKDatabase? {
+    @Sendable static func database() async throws -> (any CloudStore)? {
         guard entitled else { return nil }
         let container = CKContainer(identifier: "iCloud.com.tenneytech.zelda3")
         return try await container.accountStatus() == .available ? container.privateCloudDatabase : nil
@@ -179,7 +178,7 @@ public enum GameCloud {
     }
 
     /// The record with the fields in `keys` (nil: all of them), or nil when iCloud has none.
-    private static func record(in database: CKDatabase, keys: [CKRecord.FieldKey]?) async throws -> CKRecord? {
+    private static func record(in database: any CloudStore, keys: [CKRecord.FieldKey]?) async throws -> CKRecord? {
         do {
             return try await database.records(for: [id], desiredKeys: keys)[id]?.get()
         } catch let error as CKError where error.code == .unknownItem {

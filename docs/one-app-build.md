@@ -7,7 +7,7 @@
 - `Contents/MacOS/Zelda3Launcher`: the one program. It is the launcher (SwiftUI) with the game and SDL2 linked in. With `--game` as its first argument it is the game, and it takes the game's own arguments after that (`--game --extract-assets`). The launcher starts it that way for setup and for Play, as a second process. So the game's `exit` calls and its global state stay out of the launcher.
 - `Contents/Resources/zelda3.ini`: the default settings (the template).
 
-The program is universal (arm64 and x86_64) and runs on macOS 15 and later. It links only system libraries. On a Mac with the team's "Apple Development" identity, Xcode signs the app for the team, so the app can keep the saves in iCloud (`docs/icloud-saves.md`). Else the app has an ad-hoc signature. Both are enough on the Mac that built it. Another Mac needs a Developer ID signature and notarization, which are not set up.
+The program is universal (arm64 and x86_64) and runs on macOS 15 and later. It links only system libraries. On a Mac with the team's "Apple Development" identity, Xcode signs the app for the team, so the app can keep the saves in iCloud (`docs/icloud-saves.md`). Else the app has an ad-hoc signature. Both are enough on the Mac that built it. For another Mac, see "The app for other people".
 
 ## Build it
 
@@ -18,9 +18,25 @@ The program is universal (arm64 and x86_64) and runs on macOS 15 and later. It l
 5. The script puts everything in `launcher/build/Zelda3 Launcher.app`. It fails when the program needs a library outside the system, or a macOS newer than 15. Then it signs the app ad hoc.
 6. With an "Apple Development" identity on the Mac, the script lets Xcode sign the app for the team (`launcher/Zelda3Launcher.xcodeproj`, log in `build/mac/sign.log`) and takes Xcode's copy. `launcher/build-app.sh --adhoc` leaves this step out.
 
+7. `launcher/build-app.sh --release` makes the app for other people in place of step 6 (below).
+
 `build/` is git-ignored.
 
 Pass extra compiler flags to `make` in `CC`, never in `CFLAGS` on the command line. A command-line `CFLAGS` drops the Makefile's `-I .` and the SDL flags.
+
+## The app for other people
+
+`launcher/build-app.sh --release` signs the app with the team's Developer ID and gets it notarized: Apple checks it for malicious software. macOS then opens it on any Mac with one normal question, and the app has iCloud. So the saves, the game data, the sprites and the music sync between a player's own devices.
+
+- The script makes an Xcode archive, and Xcode signs it and sends it to Apple (`Resources/ReleaseOptions.plist`). It goes to Apple only. The script then waits up to 20 minutes for the approved app and puts it in `launcher/build`. The log is `build/mac/release.log`.
+- Xcode must be signed in to the developer account. The account holder's Xcode makes the Developer ID certificate and the profile by itself the first time. Apple keeps the key of that certificate, so it is not in the Mac's keychain, and `security find-identity` does not list it. The developer's name is visible in the app's signature.
+- Notarization needs the hardened runtime, so every build that Xcode signs has it (`ENABLE_HARDENED_RUNTIME` in the project).
+- This app uses CloudKit's Production environment. Copy the record types there before the first release (done on 2026-12-26): <https://icloud.developer.apple.com/>, CloudKit Database, the container `iCloud.com.tenneytech.zelda3`, Deploy Schema Changes, Deploy. Do it again after a change to a record type. Without it, CloudKit answers `Cannot create new type … in production schema`, and only the saves sync, through iCloud Drive. A record type in Production stays there for good.
+- The builds from Xcode for our own devices use the Development environment. The two do not share the game data, the sprites, the music or the Apple TV's saves. iCloud Drive is the same for both.
+- The zip for the public release has the app and `pc/recomplauncher.json` beside it. The command is in `recomplauncher.md`. Never put that file in the app: it breaks the signature.
+- Another developer needs their own team, bundle ID and iCloud container in the project, and players of the two apps do not share data.
+
+Checked on 2026-12-26 (`44c49e4`): Apple approved the app in about a minute. `spctl -a -vv` says `accepted`, `source=Notarized Developer ID`, also for a copy from a zip. The certificate ends on 2028-01-25 and the profile in 2044. The app has no path of this Mac and no list of devices. The copy made the game data (byte-equal), ran the game and drew each window, and `tools/tests/mac_app.py` passes with the hardened runtime. The record types are in Production since the same day. With the approved app, in test zones there and with scratch folders as two devices: saves, a newer save, two music tracks and a sprite arrive byte-equal. Not checked: the game data there (`GameFile`), and another Mac.
 
 ## Where the app finds the game
 
@@ -68,5 +84,5 @@ To check the game logic of the universal build, link `tools/headless.c` against 
 
 ## Limits
 
-- The ad-hoc signature works only on the Mac that built the app, and the team's development signature only on the Macs that the team's profile names. Gatekeeper blocks the app on other Macs.
+- The ad-hoc signature works only on the Mac that built the app, and the team's development signature only on the Macs that the team's profile names. Gatekeeper blocks these two on other Macs.
 - The Windows project (`zelda3.vcxproj`) lists the extractor and our other newer source files, but nobody built it yet.

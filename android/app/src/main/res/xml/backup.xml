@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The backup has the saves, the sprites and the settings. It leaves out the game data, the ROM
+     and the music: they are not ours to copy, and the music alone is larger than a backup can be. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="saves/" />
+        <include domain="file" path="sprites/" />
+        <include domain="file" path="zelda3.user.ini" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="." />
+    </device-transfer>
+</data-extraction-rules>

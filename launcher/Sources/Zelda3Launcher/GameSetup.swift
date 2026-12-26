@@ -37,6 +37,8 @@ final class GameSetup {
     private(set) var steps: [Step] = []
     private(set) var isRunning = false
     private(set) var failure: String?
+    /// The place in the Trash of a file that was in the ROM's place.
+    @ObservationIgnored private(set) var trashed: NSURL?
 
     init(install: GameInstall) {
         self.install = install
@@ -166,7 +168,7 @@ final class GameSetup {
         let fm = FileManager.default
         try install.prepare()
         if fm.fileExists(atPath: destination.path(percentEncoded: false)) {
-            try fm.trashItem(at: destination, resultingItemURL: nil)
+            try fm.trashItem(at: destination, resultingItemURL: &trashed)
         }
         try fm.copyItem(at: rom, to: destination)
     }

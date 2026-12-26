@@ -13,7 +13,7 @@ tools/tests/run.sh
 ```
 
 It builds the game and the runner, makes a scratch game folder in `build/tests`, and runs each check.
-All of them take about a minute and a half on an Apple silicon Mac.
+All of them take about two minutes on an Apple silicon Mac.
 
 You can also run one check. Give it the scratch game folder, for example
 `tools/tests/landing.py build/tests`. A second argument names another runner, so you can compare two
@@ -29,8 +29,13 @@ builds.
 | `lockon.py` | The lock-on, in 152 random fights with both targeting types. A lock takes the nearest enemy in front of Link and in reach, never a shot or a person, never goes to another enemy by itself, and ends when it must. Link faces the enemy. | 9 s |
 | `horse.py` | The horse, in 132 random rides from 11 saves. She needs the Master Sword, comes when Link calls, and stands only on open ground. Link gets on only with A in front of her. Speeds, breath and leaps keep their limits, and she never goes indoors. | 11 s |
 | `maps.py` | The detailed maps. At 28 places the world map equals the game's own picture. The game stands still while a map is open, whatever the player presses there. Every floor of the 14 dungeons shows its rooms, and each of the 277 secrets has its place. | 20 s |
+| `fog.py` | The fog of war, in 69 random walks from ten saves, with each distance, with zoom out and without. The game runs the same as with no fog. Land near Link is as bright as with no fog, land far from him that he never saw is dark, and the HUD does not change. The dark hides enemies, not a stone or an arrow. The cleared land is there in the next game, in its own world only. | 12 s |
 
-The launcher has its own unit tests. They need no ROM: `cd launcher && swift test`.
+`docs/testing.md` is the front page of all the tests: what to run when, on every platform. The apps have pages of their own:
+
+- `docs/apple-tests.md`: the Mac launcher, and the app for the iPhone, the iPad and the Apple TV (`apple.py`).
+- `docs/pc-tests.md`: Windows and Linux (`pc.sh`, `windows.sh`, `linux.sh`).
+- `docs/android-tests.md`: Android (`android.py`, `android_game.sh`).
 
 ## The pictures of the classic check
 

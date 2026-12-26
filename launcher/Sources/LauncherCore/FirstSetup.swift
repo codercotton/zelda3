@@ -14,6 +14,27 @@ extension GameInstall {
         return check
     }
 
+    /// `install(rom:)` for a file that the player chose in a file picker. Returns the problem in
+    /// words for the player, or nil.
+    public func install(chosen rom: URL) -> String? {
+        let scoped = rom.startAccessingSecurityScopedResource()
+        defer { if scoped { rom.stopAccessingSecurityScopedResource() } }
+        // The file can be in iCloud Drive or another cloud folder and not on this device yet. The
+        // coordinated read brings it here first.
+        var check = Result<RomCheck, Error>.success(.unreadable)
+        var failure: NSError?
+        NSFileCoordinator().coordinate(readingItemAt: rom, options: [], error: &failure) { file in
+            check = Result { try install(rom: file) }
+        }
+        if let failure { return failure.localizedDescription }
+        switch check {
+        case .success(.valid): return nil
+        case .success(.wrongVersion): return "This is not the US version, so the game cannot use it."
+        case .success(.unreadable): return "This file cannot be read."
+        case .failure(let error): return error.localizedDescription
+        }
+    }
+
     /// Writes `zelda3.user.ini` from `zelda3.ini` with what a first setup applies
     /// (`Preset.firstLaunchValues`). A settings file that is already there stays as it is.
     public func writeFirstSettings() throws {

@@ -14,7 +14,7 @@
 //                   [--bird-points FRAME:BITS] [--horse N] [--horse-call FRAME] [--earned]
 //                   [--dump-secrets] [--sidecar] [--dump-map PREFIX] [--dump-dungeon N:PREFIX]
 //                   [--watch ADDR]... [--realtime] [--zoom-key FRAME:DIR]... [--vibration]
-//                   [--host-settings] [--sram] [--spawn FRAME:TYPE:COUNT]
+//                   [--host-settings] [--sram] [--spawn FRAME:TYPE:COUNT] [--save-slot FRAME:N]
 //
 // Script: comma-separated "count:buttons" steps. Buttons are joined with '+':
 // B Y SELECT START UP DOWN LEFT RIGHT A X L R. An empty list means no buttons.
@@ -42,6 +42,7 @@
 // --sram reads saves/sram.dat first, for the file select screen.
 // --spawn puts COUNT sprites of TYPE (hex) around Link at FRAME, in slots 0 and up, and takes
 // every other sprite away: a boss with no need for its room.
+// --save-slot saves the game in slot N (saves/save<N>.sav) before FRAME runs, as the key Save does.
 // --host-settings plays a host with a settings screen of its own, as the iPad and Apple TV apps
 // are: the start menu has its Settings entry, and "settings FRAME" prints when the player
 // chooses it.
@@ -52,6 +53,8 @@
 
 // Reuse the static helpers of the SDL front end (LoadAssets, LoadRom and so on).
 // headless.sh writes main_copy.inc: src/main.c with its main() renamed.
+#include <fcntl.h>
+#include <unistd.h>
 #include "main_copy.inc"
 #include "overworld.h"
 #include "sprite.h"
@@ -220,6 +223,9 @@ static void PrintSprites(int frame) {
 }
 
 int main(int argc, char **argv) {
+#ifdef _WIN32
+  _setmode(1, _O_BINARY);  // the same lines as elsewhere
+#endif
   const char *dir = ".", *config = NULL, *script = "", *cheats = "";
   int ref = -1, load = -1, frames = 0, nshots = 0, trace = 0, sprites = 0, check_frames = 0, bad_frames = 0, bad_tiles = 0, checked = 0;
   int horse = 0, horse_call = -1;
@@ -229,7 +235,7 @@ int main(int argc, char **argv) {
   int spawn_frame = -1, spawn_type = 0, spawn_count = 0;
   bool sidecar = false, earned = false, vibration = false, sram = false;
   const char *dump_map = NULL, *dump_dungeon = NULL;
-  int shot_frame[64], cheat_frame[8], ncheats = 0, save_load_frame = 0;
+  int shot_frame[64], cheat_frame[8], ncheats = 0, save_load_frame = 0, save_slot_frame = 0, save_slot = 0;
   int ram_frame = -1;
   const char *ram_path = NULL;
   int follower_frame = 0, follower_type = 0;
@@ -266,6 +272,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(a, "--dump-map") && v) dump_map = v, i++;
     else if (!strcmp(a, "--dump-dungeon") && v && strchr(v, ':')) dump_dungeon = v, i++;
     else if (!strcmp(a, "--save-load") && v) save_load_frame = atoi(v), i++;
+    else if (!strcmp(a, "--save-slot") && v && sscanf(v, "%d:%d", &save_slot_frame, &save_slot) == 2) i++;
     else if (!strcmp(a, "--follower") && v && strchr(v, ':')) {
       follower_frame = atoi(v);
       follower_type = atoi(strchr(v, ':') + 1);
@@ -382,6 +389,8 @@ int main(int argc, char **argv) {
       }
     }
     // Save a snapshot and load it again at once, as a player can with F1 and Shift+F1.
+    if (frame == save_slot_frame)
+      SaveLoadSlot(kSaveLoad_Save, save_slot);
     if (frame == save_load_frame) {
       SaveLoadSlot(kSaveLoad_Save, 9);
       SaveLoadSlot(kSaveLoad_Load, 9);

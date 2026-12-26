@@ -1,4 +1,5 @@
 #include "sprite.h"
+#include "modern.h"
 #include "dungeon.h"
 #include "hud.h"
 #include "load_gfx.h"
@@ -1159,7 +1160,7 @@ void Sprite_Main() {  // 868328
   for (int i = 15; i >= 0; i--) {
     cur_object_index = i;
     Seamless_BeforeSprite(i);
-    ZoomOam_BeforeObject();
+    ZoomOam_BeforeObject(!LockOn_IsShot(i));
     Sprite_ExecuteSingle(i);
     ZoomOam_AfterObject((int16)(Sprite_GetX(i) - BG2HOFS_copy2 + 8), (int16)(Sprite_GetY(i) - BG2VOFS_copy2 + 8));
     Seamless_AfterSprite(i);
@@ -3326,7 +3327,7 @@ void Garnish_ExecuteSingle(int k) {  // 89b0b6
     cur_object_index = k;
     return;
   }
-  ZoomOam_BeforeObject();
+  ZoomOam_BeforeObject(false);
   Garnish_ExecuteSingleInner(k);
   uint16 x = garnish_x_lo[k] | garnish_x_hi[k] << 8, y = garnish_y_lo[k] | garnish_y_hi[k] << 8;
   ZoomOam_AfterObject((int16)(x - BG2HOFS_copy2 + 8), (int16)(y - BG2VOFS_copy2 + 8));

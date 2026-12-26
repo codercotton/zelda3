@@ -99,6 +99,13 @@ public func hostWantsSettings() -> Bool {
 }
 #endif
 
+/// Takes the strip that a closed iPhone Duo keeps for the system's bar, as the game does
+/// (`SceneDelegate.m`). The panel is then in the middle of the screen.
+private final class FullWidthController<Content: View>: UIHostingController<Content> {
+    @available(iOS 27.1, tvOS 27.1, *)
+    override var preferredVerticalBarBehavior: UIVerticalBarBehavior { .disabled }
+}
+
 /// Shows the settings screen until the player closes it. The game's loop waits here, as it waits
 /// in `Host_Setup`. True when the settings file changed: the game then starts again to read it.
 @_cdecl("Host_Settings")
@@ -113,7 +120,7 @@ public func hostSettings() -> Bool {
         let before = store.document
         let window = UIWindow(windowScene: scene)
         var done = false
-        window.rootViewController = UIHostingController(rootView: SettingsScreen { done = true }.environment(store))
+        window.rootViewController = FullWidthController(rootView: SettingsScreen { done = true }.environment(store))
         window.rootViewController?.view.backgroundColor = .clear
         window.makeKeyAndVisible()
         while !done {
@@ -139,7 +146,9 @@ public func hostSettings() -> Bool {
 }
 
 /// The style, the controller buttons and every setting that does something on this device.
-private struct SettingsScreen: View {
+struct SettingsScreen: View {
+    /// A test gives a panel that has room for every row.
+    var size = panel
     let done: () -> Void
     @Environment(SettingsStore.self) private var store
     private let music = CloudMusic.shared
@@ -162,9 +171,10 @@ private struct SettingsScreen: View {
                                         Text(preset.summary).font(.footnote).foregroundStyle(Color.secondary)
                                     }
                                     Spacer()
-                                    Image(systemName: "checkmark").opacity(store.currentPreset == preset ? 1 : 0)
+                                    Image(systemName: "checkmark").opacity(store.currentPreset == preset ? 1 : 0).accessibilityHidden(true)
                                 }
                             }
+                            .accessibilityAddTraits(store.currentPreset == preset ? .isSelected : [])
                         }
                     } header: {
                         Text("Style")
@@ -176,8 +186,11 @@ private struct SettingsScreen: View {
                             Text("Orchestral Music")
                             Text(music.status(store))
                         }
+                        #if !os(tvOS)
+                        ChooseMusicZip()
+                        #endif
                     } footer: {
-                        Text(.init("Recorded tracks in place of the game's own music. You can play while they download. A new track starts when the music changes. " + CloudMusic.credit))
+                        Text(.init("Recorded tracks in place of the game's own music. You can play while they download. A new track starts when the music changes. " + CloudMusic.credit + " " + CloudMusic.source))
                     }
                     .task { music.update(store) }
                     Section("Character") {
@@ -224,7 +237,7 @@ private struct SettingsScreen: View {
                 .navigationBarTitleDisplayMode(.inline)
                 #endif
             }
-            .frame(maxWidth: panel.width, maxHeight: panel.height)
+            .frame(maxWidth: size.width, maxHeight: size.height)
             .clipShape(.rect(cornerRadius: 28))
             .padding(margin)
         }
@@ -240,24 +253,9 @@ private struct SettingsList: View {
     let groups: [(name: String, settings: [Setting])]
     @Environment(SettingsStore.self) private var store
 
-    /// Settings that do nothing on this device: the app draws full screen in its own way, has
-    /// no title bar, and stands still when it is not in front, so it can serve no other app.
-    private static let unused: Set<String> = [
-        "General.DisplayPerfInTitle", "Graphics.Fullscreen", "Graphics.IgnoreAspectRatio",
-        "Graphics.OutputMethod", "Features.CompanionApi",
-    ]
-
-    private static func shows(_ setting: Setting) -> Bool {
-        guard !unused.contains(setting.id) else { return false }
-        switch setting.kind {
-        case .toggle, .choice, .percent, .aspectRatio: return true
-        default: return false
-        }
-    }
-
     var body: some View {
         Form {
-            ForEach(groups.map { (name: $0.name, settings: $0.settings.filter(Self.shows)) }.filter { !$0.settings.isEmpty }, id: \.name) { group in
+            ForEach(groups.map { (name: $0.name, settings: $0.settings.filter(SettingsSchema.isInApp)) }.filter { !$0.settings.isEmpty }, id: \.name) { group in
                 Section(group.name) {
                     ForEach(group.settings) { setting in
                         let missing = SettingsSchema.missingNeeds(setting, value: store.value)
@@ -356,16 +354,11 @@ private struct SettingRow: View {
 /// button on the controller.
 private struct ButtonsScreen: View {
     @Environment(SettingsStore.self) private var store
-    /// The row that waits for a button.
-    @State private var waiting: Int?
-    /// Every button was up since the row began to wait: the A that chose the row is not the answer.
-    @State private var ready = false
-    /// On the Apple TV each press on the controller is also a press for the screen, which would
-    /// move the focus or leave the page. So the row that waits keeps the focus, and the screen
-    /// does nothing with a press until the button is up again. Nil at other times.
-    @State private var locked: Int?
-    /// When the lock ends, or nil while the row waits.
-    @State private var unlockAt: Date?
+    #if os(tvOS)
+    @State private var wait = ButtonWait(locks: true)
+    #else
+    @State private var wait = ButtonWait(locks: false)
+    #endif
     /// The controller's name, nil with none, and whether it has Nintendo's letters.
     @State private var pad: String?
     @State private var nintendo = false
@@ -390,54 +383,46 @@ private struct ButtonsScreen: View {
             LabeledContent("Controller", value: pad ?? "Not connected")
             Section {
                 ForEach(Array(SettingsSchema.snesButtons.enumerated()), id: \.offset) { index, name in
-                    Button { choose(index) } label: {
+                    Button { wait.choose(index) } label: {
                         LabeledContent {
-                            Text(waiting == index ? "Press a button…" : title(buttons[index]))
-                                .foregroundStyle(waiting == index ? Color.accentColor : .secondary)
+                            Text(wait.row == index ? "Press a button…" : title(buttons[index]))
+                                .foregroundStyle(wait.row == index ? Color.accentColor : .secondary)
                         } label: {
                             Text(name).foregroundStyle(Color.primary)
                             if !Self.uses[index].isEmpty { Text(Self.uses[index]).foregroundStyle(Color.secondary) }
                         }
                     }
-                    .disabled(locked != nil && locked != index)
+                    .disabled(wait.locked != nil && wait.locked != index)
                 }
             } header: {
                 Text("The game's button, and the controller button for it")
             } footer: {
                 Text("\(Self.help) A button that another row has changes places with it. The left stick always moves Link.")
             }
-            if pad != nil {
+            if pad != nil || phoneVibrates {
                 Section {
                     Button("Test Vibration") {
                         hostRumble(1, 1, 0.5)
                         vibration = rumbleError
                     }
-                    .disabled(locked != nil || !controllerVibrates)
+                    .disabled(wait.locked != nil || !(controllerVibrates || phoneVibrates))
                 } footer: {
-                    Text(controllerVibrates ? vibration ?? "" : "The system gives apps no vibration for this controller.")
+                    Text(phoneVibrates ? vibration ?? "This iPhone vibrates while no controller is connected."
+                         : controllerVibrates ? vibration ?? "" : "The system gives apps no vibration for this controller.")
                 }
             }
             Section {
-                Button("Reset to Defaults") { store.reset(setting) }.disabled(locked != nil || !store.isModified(setting))
+                Button("Reset to Defaults") { store.reset(setting) }.disabled(wait.locked != nil || !store.isModified(setting))
             }
         }
         .navigationTitle("Controller Buttons")
         #if os(tvOS)
-        // Back on the remote ends the wait. The controller's B comes here too, and it can come
-        // before `read` sees the button, so `read` has a moment to take it.
-        .onExitCommand(perform: locked == nil ? nil : { if unlockAt == nil { unlockAt = .now + 0.3 } })
+        // Back on the remote ends the wait.
+        .onExitCommand(perform: wait.locked == nil ? nil : { wait.cancel() })
         #else
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .onReceive(poll, perform: read)
-    }
-
-    private func choose(_ index: Int) {
-        guard locked == nil else { return }
-        (waiting, ready) = (waiting == index ? nil : index, false)
-        #if os(tvOS)
-        locked = index
-        #endif
     }
 
     /// Takes the controller's button for the row that waits.
@@ -446,15 +431,9 @@ private struct ButtonsScreen: View {
         pad = Host_Controller(&letters).map { String(cString: $0) }
         nintendo = letters
         let pressed = Host_ControllerButton().map { String(cString: $0) } ?? ""
-        if pressed.isEmpty {
-            ready = true
-        } else if ready, let index = waiting {
+        if let index = wait.read(pressed, now: now) {
             store.set(setting, to: joinList(GamepadButtons.assign(pressed, to: index, in: buttons)))
-            waiting = nil
         }
-        guard locked != nil else { return }
-        if waiting == nil, !pressed.isEmpty { unlockAt = now + 0.3 }
-        if let end = unlockAt, now > end { (waiting, locked, unlockAt) = (nil, nil, nil) }
     }
 
     private func title(_ button: String) -> String {

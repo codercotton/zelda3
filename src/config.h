@@ -76,6 +76,8 @@ typedef struct Config {
   bool select_zoom;  // hold Select and press L or R to zoom out or in
   bool controller_vibration;  // the gamepad vibrates with what happens in the game
   bool wide_title;  // the title screen's picture goes on at both sides of a wide screen
+  uint8 crt_filter;  // kCrt_*: the frame as an old screen shows it
+  uint8 fog_tiles;  // fog of war: the clear circle around Link, in tiles
   uint16 companion_api;  // the companion API's port on 127.0.0.1; 0 is off
 
   const char *link_graphics;

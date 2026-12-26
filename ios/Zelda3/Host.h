@@ -30,6 +30,6 @@ bool Host_Settings(void);
 int Host_TouchButtons(void);
 // The safe area at the left and the right of the game, in parts of the window's width.
 void Host_SideInsets(float insets[2]);
-// Vibrates the controllers: Rumble.swift. A strength from 0 to 1 for the heavy motor and for
+// Vibrates the controllers, or with none the iPhone: Rumble.swift. A strength from 0 to 1 for the heavy motor and for
 // the light one, and a length. The game calls it from its loop, on the main thread.
 void Host_Rumble(float low, float high, double seconds);

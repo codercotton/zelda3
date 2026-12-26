@@ -46,6 +46,7 @@ void Modern_AfterFrame() {
   if (enhanced_features1 & kFeatures1_DetailedMap)
     DetailedMap_Record();
   FastTravel_AfterFrame();
+  Fog_AfterFrame();
   LockOn_AfterFrame();
   Jump_AfterFrame();
   Earned_AfterFrame();
@@ -1032,17 +1033,21 @@ typedef struct ZoomOamPos {
   uint8 x8, y8, mode;
 } ZoomOamPos;
 static ZoomOamPos g_zoom_oam[128];
+// The entry is of an object that the fog of war hides (src/fog.c), and so is the object now.
+static bool g_fog_oam[128], g_fog_object;
 static uint8 g_zoom_oam_before[0x200];
 static bool g_zoom_oam_saved;
 
 void ZoomOam_Clear(void) {
   memset(g_zoom_oam, 0, sizeof(g_zoom_oam));
+  memset(g_fog_oam, 0, sizeof(g_fog_oam));
 }
 
 void ZoomOam_Set(OamEnt *oam, uint16 x, uint16 y) {
   unsigned i = oam - oam_buf;
   if (i >= 128)
     return;
+  g_fog_oam[i] = g_fog_object;
   ZoomOamPos *p = &g_zoom_oam[i];
   // Some code hides an entry with y 0xf0, below the SNES screen. That is in a zoomed view.
   p->x = x, p->y = y, p->x8 = oam->x, p->y8 = oam->y, p->mode = (y == 0xf0) ? 0 : 1;
@@ -1063,19 +1068,24 @@ void ZoomOam_Near(int first, int count, int x, int y) {
   }
 }
 
-void ZoomOam_BeforeObject(void) {
-  g_zoom_oam_saved = Zoom_Active();
+void ZoomOam_BeforeObject(bool fogged) {
+  g_fog_object = fogged;
+  g_zoom_oam_saved = Zoom_Active() || Fog_Active();
   if (g_zoom_oam_saved)
     memcpy(g_zoom_oam_before, oam_buf, sizeof(g_zoom_oam_before));
 }
 
 void ZoomOam_AfterObject(int x, int y) {
+  bool fogged = g_fog_object;
+  g_fog_object = false;
   if (!g_zoom_oam_saved)
     return;
   g_zoom_oam_saved = false;
   const uint32 *now = (const uint32 *)oam_buf, *before = (const uint32 *)g_zoom_oam_before;
   for (int i = 0; i < 128; i++) {
     ZoomOamPos *p = &g_zoom_oam[i];
+    if (now[i] != before[i])
+      g_fog_oam[i] = fogged;
     if (now[i] != before[i] && !(p->mode == 1 && p->x8 == oam_buf[i].x && p->y8 == oam_buf[i].y))
       p->x = x, p->y = y, p->x8 = oam_buf[i].x, p->y8 = oam_buf[i].y, p->mode = 2;
   }
@@ -1083,6 +1093,7 @@ void ZoomOam_AfterObject(int x, int y) {
 
 void ZoomOam_CopyToPpu(void) {
   Ppu *ppu = g_zenv.ppu;
+  memcpy(ppu->objFogged, g_fog_oam, sizeof(g_fog_oam));
   if (!(enhanced_features1 & kFeatures1_ZoomOut))
     return;
   for (int i = 0; i < 128; i++) {

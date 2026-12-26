@@ -384,6 +384,15 @@ static bool HandleIniConfig(int section, const char *key, char *value) {
       return true;
     } else if (StringEqualsNoCase(key, "LinearFiltering")) {
       return ParseBool(value, &g_config.linear_filtering);
+    } else if (StringEqualsNoCase(key, "CrtFilter")) {
+      static const char *const kNames[] = { "Off", "Scanlines", "Monitor", "Television" };
+      for (int i = 0; i < countof(kNames); i++) {
+        if (StringEqualsNoCase(value, kNames[i])) {
+          g_config.crt_filter = i;
+          return true;
+        }
+      }
+      return false;
     } else if (StringEqualsNoCase(key, "NoSpriteLimits")) {
       return ParseBool(value, &g_config.no_sprite_limits);
     } else if (StringEqualsNoCase(key, "LinkGraphics")) {
@@ -535,6 +544,16 @@ static bool HandleIniConfig(int section, const char *key, char *value) {
       g_config.zoom_out = v < 100 ? 100 : v > 200 ? 200 : v;
       g_config.features1 = g_config.features1 & ~kFeatures1_ZoomOut | (v > 100 ? kFeatures1_ZoomOut : 0);
       return true;
+    } else if (StringEqualsNoCase(key, "FogOfWar")) {
+      static const char *const kNames[4] = { "Off", "Near", "Normal", "Far" };
+      static const uint8 kTiles[4] = { 0, 5, 7, 10 };
+      for (int i = 0; i < 4; i++) {
+        if (StringEqualsNoCase(value, kNames[i])) {
+          g_config.fog_tiles = kTiles[i];
+          return ParseBoolBit(i ? "1" : "0", &g_config.features1, kFeatures1_FogOfWar);
+        }
+      }
+      return false;
     } else if (StringEqualsNoCase(key, "SelectZoom")) {
       return ParseBool(value, &g_config.select_zoom);
     } else if (StringEqualsNoCase(key, "ControllerVibration")) {

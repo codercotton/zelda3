@@ -1,14 +1,25 @@
 TARGET_EXEC:=zelda3
 SRCS:=$(wildcard src/*.c snes/*.c) third_party/gl_core/gl_core_3_1.c third_party/opus-1.3.1-stripped/opus_decoder_amalgam.c
-OBJS:=$(SRCS:%.c=%.o)
+OBJS=$(SRCS:%.c=%.o)
 PYTHON:=/usr/bin/env python3
 CFLAGS:=$(if $(CFLAGS),$(CFLAGS),-O2 -Werror) -I .
 CFLAGS:=${CFLAGS} $(shell sdl2-config --cflags) -DSYSTEM_VOLUME_MIXER_AVAILABLE=0
 
+# Windows and Linux have the setup and the settings screen in the program (pc/). The Mac has the
+# launcher: there `make WITH_PC=1` builds this one, in a copy of the repository, for a look at it.
+ifneq ($(filter Windows_NT Linux,$(OS) $(shell uname -s)),)
+    WITH_PC:=1
+endif
+ifdef WITH_PC
+    SRCS+=$(wildcard pc/*.c)
+    # The game reads its memory as numbers of other sizes. GCC may break that without the flag.
+    CFLAGS+=-DZELDA3_PC -DZELDA3_MAIN=zelda3_main -fno-strict-aliasing
+endif
+
 ifeq (${OS},Windows_NT)
     WINDRES:=windres
     RES:=zelda3.res
-    SDLFLAGS:=-Wl,-Bstatic $(shell sdl2-config --static-libs)
+    SDLFLAGS:=-Wl,-Bstatic $(shell sdl2-config --static-libs) -lws2_32
 else
     SDLFLAGS:=$(shell sdl2-config --libs) -lm
 endif

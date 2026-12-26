@@ -24,6 +24,9 @@ enum Main {
         if CommandLine.arguments.dropFirst().first == GameInstall.gameArgument {
             exit(GameMode_Run(CommandLine.argc, CommandLine.unsafeArgv))
         }
+        if let install = RecompLauncher.install {
+            exit(RecompLauncher.run(install, Array(CommandLine.arguments.dropFirst())))
+        }
         // For testing `GameCloud` with no click. Each prints what it did.
         // `--cloud-game-data put <file>` or `get <file>`: gives the file to iCloud, or writes it from iCloud.
         // `--cloud-saves <folder> <zone>`: syncs a folder of saves with a zone in CloudKit.

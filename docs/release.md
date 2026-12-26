@@ -1,11 +1,11 @@
 # Release checklist
 
-How to publish a version on GitHub. The commands here are for version 0.1. Run them by hand, one part at a time. Everything up to part 5 stays on your Mac.
+How to publish a version on GitHub. The commands here are for version 0.2. Run them by hand, one part at a time. Everything up to part 5 stays on your Mac, except the check by Apple in part 4.
 
 Set these once in the terminal. `REPO` is the public repo, for example `yourname/zelda3`.
 
 ```sh
-V=0.1
+V=0.2
 REPO=<owner>/<name>
 ```
 
@@ -24,71 +24,74 @@ New lines in `docs/` can bring private notes back. Search for your name, your de
 ```sh
 git grep -n -i -E '/Users/|~/(artifacts|code|brain|\.pi)|@[a-z0-9-]+\.(com|net|org)\b' -- . ':!third_party'
 git grep -n -i "$(id -un)"
-git grep -n 'SOUNDTRACK CREDIT\|<!-- VIDEO'
 ```
 
 - The first search finds only the `~/code/zelda3` fallback in `GameInstall.swift` and `docs/one-app-build.md`, and this file.
-- The second search must find nothing.
-- The third search shows the two places in `README.md` that wait for the music pack's name, its maker and the link. Fill them, or remove the marks. The `VIDEO` mark waits for part 6. The other hits are in this file.
+- The second search finds only the address of the public repo.
 
 Then read `README.md` once more. New features and new test results belong in it.
 
-The README shows `docs/images/launcher-styles.png`, which has no Triforce and no name of the game. `docs/images/launcher.jpg` is the launcher's window with both. Choose one, and delete the file that the README does not use.
-
 ## 2. Check the version
 
-The number is in three places. All must say the same:
+All must say the same. `versionCode` must be higher than in the last release.
 
 ```sh
 grep -A1 CFBundleShortVersionString launcher/Resources/Info.plist
 grep MARKETING_VERSION ios/Zelda3.xcodeproj/project.pbxproj
-grep '^Version' README.md
+grep -E 'versionCode|versionName' android/app/build.gradle.kts
+grep Version src/platform/win32/zelda3.rc
+grep -n "$V" README.md
 ```
 
 ## 3. Run the checks
 
-Put your ROM in this folder as `zelda3.sfc` first. Git ignores it.
+Put your ROM in this folder as `zelda3.sfc` first. Git ignores it. [`testing.md`](testing.md) says what each suite needs. Before a release run all of them:
 
 ```sh
 tools/tests/run.sh
-(cd launcher && swift test)
-tools/ios/build-sdl2.sh iphonesimulator appletvsimulator
-xcodebuild -project ios/Zelda3.xcodeproj -scheme Zelda3 -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios/DerivedData build
-xcodebuild -project ios/Zelda3.xcodeproj -scheme Zelda3 -configuration Debug -destination 'generic/platform=tvOS Simulator' -derivedDataPath build/ios/DerivedData build
+tools/tests/pc.sh
+tools/settings/export.sh --check
+tools/tests/apple.py
+tools/tests/android_game.sh <serial>
+tools/tests/android.py <serial> <folder>
 ```
 
-`swift test` needs the full Xcode. Set `DEVELOPER_DIR` when the active tools are the Command Line Tools.
+For Windows and Linux: every part of `tools/tests/windows.sh` and `tools/tests/linux.sh`, on the downloads of part 4. End both with `clean`.
 
-## 4. Build and package the Mac app
+## 4. Build the downloads
 
-Remove an old `build/sdl2` first. Its SDL2 can still have the folder names of your Mac in it. The build then downloads the SDL2 source from its official release and checks its SHA-256.
+| File | How |
+| --- | --- |
+| `zelda3-$V-windows-x64.zip` | `tools/windows/package.sh` |
+| `zelda3-$V-linux-x64.tar.gz`, `zelda3-$V-linux-arm64.tar.gz` | `tools/tests/linux.sh package` |
+| `zelda3-$V-android-universal.apk` | `tools/android/release.sh`. It needs the key of `tools/android/make-key.sh` |
+| `zelda3-$V-macos.zip` | `launcher/build-app.sh --release`. It sends the app to Apple and needs a paid developer account |
+
+A Steam Deck uses the Linux file for x64. RecompLauncher finds each file by the words in its name, so keep `windows`, `linux`, `macos` and `android` there.
+
+Remove an old `build/sdl2` first: its SDL2 can still have the folder names of your Mac in it. Then put all in one folder:
 
 ```sh
-rm -rf build/sdl2
-launcher/build-app.sh --adhoc
-mkdir -p build/release
-ditto -c -k --keepParent "launcher/build/Zelda3 Launcher.app" build/release/Zelda3-Launcher-$V-macOS.zip
-(cd build/release && shasum -a 256 *.zip | tee SHA256SUMS.txt)
+mkdir -p build/release build/mac/zip
+cp build/windows/zelda3-windows-x64.zip build/release/zelda3-$V-windows-x64.zip
+cp build/linux/zelda3-$V-linux-*.tar.gz build/android/zelda3-$V-android-universal.apk build/release/
+cp -R "launcher/build/Zelda3 Launcher.app" pc/recomplauncher.json build/mac/zip/
+ditto -c -k --norsrc build/mac/zip build/release/zelda3-$V-macos.zip
+(cd build/release && shasum -a 256 zelda3-* | tee SHA256SUMS)
 ```
 
-Look inside the app before you give it to anyone:
+Look inside before you give them to anyone:
 
-```sh
-app="launcher/build/Zelda3 Launcher.app"
-find "$app" -type f
-grep -r -l -a -E '/Users/|/private/tmp' "$app"
-codesign -dv "$app"
-```
+- No file may be a ROM (`.sfc`, `.smc`), `zelda3_assets.dat`, a save, a music pack or a sprite.
+- `grep -rla -E '/Users/|/private/tmp'` on the unpacked files prints nothing. Do not use `strings -a` for this: it leaves out the load commands and the symbol table.
+- `spctl -a -vv` on the Mac app, unpacked from the zip, says `accepted` and `source=Notarized Developer ID`.
+- `apksigner verify --print-certs` on the APK shows the same certificate as the last release.
 
-- `find` lists six files: `Info.plist`, `CodeResources`, the program, `AppIcon.icns`, `LICENSE.txt` and `zelda3.ini`. There must be no `zelda3.sfc`, no `zelda3_assets.dat`, no `.sav` and no `embedded.provisionprofile`.
-- `grep` prints nothing. Do not use `strings -a` for this: it leaves out the load commands and the symbol table.
-- `codesign` says `Signature=adhoc` and `TeamIdentifier=not set`.
-
-Then test it as a new player does. Unzip it in another folder and give it an empty data folder:
+Then test each as a new player does, with [`install.md`](install.md). For the Mac, give the app an empty data folder:
 
 ```sh
 t=$(mktemp -d)
-ditto -x -k build/release/Zelda3-Launcher-$V-macOS.zip "$t"
+ditto -x -k build/release/zelda3-$V-macos.zip "$t"
 "$t/Zelda3 Launcher.app/Contents/MacOS/Zelda3Launcher" --data-folder "$t/data"
 ```
 
@@ -96,52 +99,31 @@ ditto -x -k build/release/Zelda3-Launcher-$V-macOS.zip "$t"
 
 | File | On GitHub? | Why |
 | --- | --- | --- |
-| The Mac app with the ad-hoc signature (`--adhoc`) | Yes | It has no account data in it. macOS blocks it at the first start (below). |
-| The Mac app signed with Developer ID and notarized | Yes, and it is the better one | It opens with one normal question. It needs a paid Apple developer account. |
-| The Mac app that `build-app.sh` makes with no option on a developer's Mac | **No** | It has a development signature. It runs only on the Macs in its profile, and the profile inside it can list your devices. |
+| The Mac app of `--release` (Developer ID, notarized) | Yes | It opens with one normal question. Your developer name is in its signature. |
+| The Mac app of `--adhoc` | Only without a developer account | macOS blocks it at the first start, and it has no iCloud. |
+| The Mac app that `build-app.sh` makes with no option on a developer's Mac | **No** | It runs only on the Macs in its profile, and the profile inside it can list your devices. |
+| The Android app with the debug key | **No** | Nobody could update it later. |
 | The iPhone, iPad, and Apple TV app | **No** | It runs only on devices in your Apple account, and its profile can list them. Other people build it themselves, or you use TestFlight. |
 | `zelda3.sfc`, `zelda3_assets.dat`, music packs, `.zspr` sprites | **Never** | They are other people's work. |
-
-### What a stranger sees with the ad-hoc app
-
-1. macOS says that it cannot check the app for malicious software, and does not open it.
-2. The player can use Apple's own way: System Settings, Privacy & Security, **Open Anyway** (<https://support.apple.com/102445>). Do not tell people to do anything else to get past this, such as terminal commands.
-3. The app works, with one difference: no iCloud. Saves, sprites and music do not sync, because iCloud needs the entitlement of a developer account. The launcher says so in Settings.
-
-### Developer ID and notarization (when you want it)
-
-You need a "Developer ID Application" certificate and a stored `notarytool` login. Your developer name is then visible in the app's signature.
-
-```sh
-codesign --force --options runtime --timestamp --sign "Developer ID Application: <name> (<team>)" "$app"
-ditto -c -k --keepParent "$app" build/release/Zelda3-Launcher-$V-macOS.zip
-xcrun notarytool submit build/release/Zelda3-Launcher-$V-macOS.zip --keychain-profile <profile> --wait
-xcrun stapler staple "$app"
-ditto -c -k --keepParent "$app" build/release/Zelda3-Launcher-$V-macOS.zip
-(cd build/release && shasum -a 256 *.zip | tee SHA256SUMS.txt)
-spctl -a -vv "$app"
-```
-
-Nobody ran this part yet. `spctl` must say `accepted`. This app still has no iCloud: that also needs the CloudKit schema in the Production environment and a Developer ID profile. After this, change step 3 of "Install on the Mac" in `README.md`.
 
 ## 5. Make the public commit
 
 The public branch starts at upstream's last commit, so upstream's whole history and its authors stay visible. Our work goes on top as one commit. The private branch and its messages stay on your Mac.
 
 ```sh
-git worktree add ../zelda3-public -b public 45a149d
+git worktree add ../zelda3-public public      # the first time: -b public 45a149d
 cd ../zelda3-public
 export GIT_AUTHOR_NAME="<public name>" GIT_AUTHOR_EMAIL="<id>+<login>@users.noreply.github.com"
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
-git merge --squash release-prep
-git commit -m "Definitive Version $V: a Mac launcher, an iPhone, iPad, and Apple TV app, and optional modern features"
+git read-tree -u --reset release-prep   # the files of release-prep, and nothing else
+git commit -m "Definitive Version $V: <what is new>"
 git diff --stat release-prep
 git log -1 --format='%an <%ae>, %cn <%ce>%n%B'
 ```
 
 - GitHub shows your noreply address under Settings, Emails. The four variables work only in this terminal window. Use the same window for the tag in part 6, because a tag also holds a name and an address.
 - `git diff` prints nothing: the two branches hold the same files.
-- For a later version, do the same `git merge --squash release-prep` on the branch `public`.
+- For a later version, do the same on the branch `public`. A `git merge --squash` gives conflicts there, because the two branches share no commit of ours. First see that nobody changed `public` alone, for example a merged pull request: `git diff public <the last commit of release-prep that you published>` prints nothing.
 
 ## 6. Publish
 
@@ -182,14 +164,14 @@ Make the release:
 
 ```sh
 gh release create v$V --repo $REPO --title "Version $V" --notes-file notes.md \
-  ../zelda3-release/build/release/Zelda3-Launcher-$V-macOS.zip ../zelda3-release/build/release/SHA256SUMS.txt
+  ../zelda3-release/build/release/*
 ```
 
-The notes need five things: what is new, "bring your own ROM", the first start on macOS (the link to Apple's page), what is not tested, and the thanks to snesrev.
+The notes need five things: what is new, "bring your own ROM", the link to `docs/install.md`, what is not tested, and the thanks to snesrev.
 
 ## 7. Look at it as a stranger
 
 1. Open the page in a private window. Check the picture, the links and the credits.
-2. Download the zip, compare its SHA-256 with `SHA256SUMS.txt`, and open the app.
+2. Download the files, compare them with `SHA256SUMS` (`shasum -a 256 -c SHA256SUMS`), and open the app.
 3. Look at the Actions tab. Upstream's workflow builds each push to `master` on Linux and on a Mac, with warnings as errors. Nobody built this fork on Linux before the first push, so a red mark there is possible. A fork runs no workflow until you turn Actions on in that tab.
 4. Check that Issues are on. A fork starts with Issues off (Settings, General).

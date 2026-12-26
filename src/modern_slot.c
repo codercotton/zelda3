@@ -15,6 +15,7 @@ typedef struct ModernSlotHeader {
 } ModernSlotHeader;
 
 static ModernSlotData g_modern_slot;
+static uint8 g_modern_fog[2][kModernSlot_FogSide * kModernSlot_FogSide / 8];
 static int g_modern_slot_loaded = -1;
 static uint32 g_modern_slot_generation;
 static bool g_modern_slot_files = true;
@@ -39,8 +40,35 @@ static int ModernSlot_Current(void) {
   return v == 2 || v == 4 || v == 6 ? (v >> 1) - 1 : -1;
 }
 
-static void ModernSlot_Path(char *buf, size_t size, int slot) {
-  snprintf(buf, size, "saves/modern-slot%d.dat", slot + 1);
+static const char *const kModernSlot_Files[2] = { "slot", "fog" };
+
+static void ModernSlot_Path(char *buf, size_t size, int slot, int file) {
+  snprintf(buf, size, "saves/modern-%s%d.dat", kModernSlot_Files[file], slot + 1);
+}
+
+bool ModernSlot_FogClear(int world, int cx, int cy) {
+  enum { kPerCell = kModernSlot_FogSide / kModernSlot_FogCells };
+  int i = cy * kModernSlot_FogSide + cx;
+  int j = cy / kPerCell * kModernSlot_FogCells + cx / kPerCell;
+  return (g_modern_fog[world][i >> 3] >> (i & 7) | g_modern_slot.visited[world][j >> 3] >> (j & 7)) & 1;
+}
+
+void ModernSlot_MarkFog(int world, int cx, int cy) {
+  int i = cy * kModernSlot_FogSide + cx;
+  g_modern_fog[world][i >> 3] |= 1 << (i & 7);
+}
+
+void ModernSlot_SaveFog(void) {
+  int slot = ModernSlot_Current();
+  if (!(enhanced_features1 & kFeatures1_FogOfWar) || !g_modern_slot_files || slot < 0 || slot != g_modern_slot_loaded)
+    return;
+  char path[64];
+  ModernSlot_Path(path, sizeof(path), slot, 1);
+  FILE *f = fopen(path, "wb");
+  if (f) {
+    fwrite(g_modern_fog, sizeof(g_modern_fog), 1, f);
+    fclose(f);
+  }
 }
 
 static void ModernSlot_Clear(void) {
@@ -54,13 +82,21 @@ uint32 ModernSlot_Generation(void) {
 
 static void ModernSlot_Load(int slot) {
   ModernSlot_Clear();
+  memset(g_modern_fog, 0, sizeof(g_modern_fog));
   g_modern_slot_loaded = slot;
   g_modern_slot_generation++;
   if (slot < 0 || !g_modern_slot_files)
     return;
   char path[64];
-  ModernSlot_Path(path, sizeof(path), slot);
+  ModernSlot_Path(path, sizeof(path), slot, 1);
   FILE *f = fopen(path, "rb");
+  if (f) {
+    if (fread(g_modern_fog, sizeof(g_modern_fog), 1, f) != 1)
+      memset(g_modern_fog, 0, sizeof(g_modern_fog));
+    fclose(f);
+  }
+  ModernSlot_Path(path, sizeof(path), slot, 0);
+  f = fopen(path, "rb");
   if (!f)
     return;
   ModernSlotHeader h;
@@ -85,11 +121,12 @@ void ModernSlot_Update(void) {
 }
 
 void ModernSlot_Save(void) {
+  ModernSlot_SaveFog();
   int slot = ModernSlot_Current();
   if (!ModernSlot_InUse() || !g_modern_slot_files || slot < 0 || slot != g_modern_slot_loaded)
     return;
   char path[64];
-  ModernSlot_Path(path, sizeof(path), slot);
+  ModernSlot_Path(path, sizeof(path), slot, 0);
   FILE *f = fopen(path, "wb");
   if (!f) {
     fprintf(stderr, "Unable to write %s\n", path);
@@ -106,8 +143,10 @@ void ModernSlot_Erase(int slot) {
   if (!g_modern_slot_files)
     return;
   char path[64];
-  ModernSlot_Path(path, sizeof(path), slot);
-  remove(path);
+  for (int i = 0; i < 2; i++) {
+    ModernSlot_Path(path, sizeof(path), slot, i);
+    remove(path);
+  }
   if (slot == g_modern_slot_loaded)
     g_modern_slot_loaded = -2;  // load again (empty) when the slot is used
 }
@@ -116,11 +155,13 @@ void ModernSlot_Copy(int from, int to) {
   if (!g_modern_slot_files)
     return;
   char src[64], dst[64];
-  ModernSlot_Path(src, sizeof(src), from);
-  ModernSlot_Path(dst, sizeof(dst), to);
-  remove(dst);
-  FILE *fi = fopen(src, "rb");
-  if (fi) {
+  for (int i = 0; i < 2; i++) {
+    ModernSlot_Path(src, sizeof(src), from, i);
+    ModernSlot_Path(dst, sizeof(dst), to, i);
+    remove(dst);
+    FILE *fi = fopen(src, "rb");
+    if (!fi)
+      continue;
     FILE *fo = fopen(dst, "wb");
     uint8 buf[4096];
     size_t n;

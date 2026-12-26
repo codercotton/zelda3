@@ -1,14 +1,14 @@
 # zelda3: Definitive Version
 
-This is a fork of [snesrev/zelda3](https://github.com/snesrev/zelda3), the C port of the SNES game *A Link to the Past*. It adds a native Mac launcher, an app for the iPhone, the iPad, and the Apple TV, and a set of optional modern features. With every new feature off, the game plays exactly like the original.
+This is a fork of [snesrev/zelda3](https://github.com/snesrev/zelda3), the C port of the SNES game *A Link to the Past*. It adds native launchers for the Mac, Windows, and Linux, apps for Android, the iPhone, the iPad, and the Apple TV, and a set of optional modern features. With every new feature off, the game plays exactly like the original.
 
 ![The launcher's Settings: Modern, Classic widescreen, Classic, or your own mix](docs/images/launcher-styles.png)
 
 https://github.com/user-attachments/assets/054a38ed-222d-4b50-8dcd-a35621f9ffba
 
-Version 0.1. It runs on macOS, iOS, iPadOS, and tvOS.
+**Version 0.2** runs on macOS, Windows, Linux, the Steam Deck, Android, iOS, iPadOS, and tvOS. [Download it](https://github.com/codercotton/zelda3/releases/latest), then follow [the install guide](docs/install.md).
 
-**You need your own ROM.** The ROM is not here, and the app has none of the game's levels, pictures, sounds, or dialogue in it. Please do not ask where to get one. See [What you need](#what-you-need).
+**You need your own ROM.** The ROM is not here, and no download has any of the game's levels, pictures, sounds, or dialogue in it. Please do not ask where to get one. See [What you need](#what-you-need).
 
 This is an unofficial fan project. It has no connection with Nintendo, and Nintendo has not approved it.
 
@@ -23,7 +23,7 @@ This fork exists only because of the work that others did first.
 - **spannerism's Zelda 3 JP disassembly**, and the other disassemblies that gave names to the game's functions and variables. Upstream thanks them, and so do we.
 - **[SDL2](https://www.libsdl.org/)**, **[Opus](https://opus-codec.org/)**, **[stb](https://github.com/nothings/stb)**, and gl_core, which the game uses.
 - **The sprite artists** of the [sprites-gfx collection](https://snesrev.github.io/sprites-gfx/), for the looks that Link can wear.
-- **[Master Orchestral Set by JUD6MENT](https://www.youtube.com/watch?v=Vd-RK6hgg_U)** (August 2023): the music in our video. Its page credits the artists of each track, among them The Noble Demon, Zreo, The Game Brass, Taylor Davis, and Hyrule Symphony.
+- **[Master Orchestral Set by JUD6MENT](https://www.youtube.com/watch?v=Vd-RK6hgg_U)** (August 2023): the music in our video, and the pack that the game can download. Its page credits the artists of each track, among them The Noble Demon, Zreo, The Game Brass, Taylor Davis, and Hyrule Symphony.
 - **ZeldaAlttPSNESRecomp**, another project, showed that the overworld can be one space. We studied the idea and wrote our own code.
 
 If you like this fork, please give [the original](https://github.com/snesrev/zelda3) a star too. Its Discord server is https://discord.gg/AJJbJAzNNJ. Please report bugs of this fork here, not there.
@@ -38,25 +38,28 @@ The launcher has three styles. **Modern** turns the features on, except a few ch
 - Zoom out, up to twice as much of the world, outdoors and indoors. You can change it while you play.
 - A seamless overworld: Link walks from one area to the next with no stop. Doors between dungeon rooms do not stop the game either, when zoom out is on.
 - A HUD that hides until something on it changes.
+- CRT filters: scanlines, a monitor, or a television, on every platform. No style turns one on.
 
 **Maps and menus**
 
 - Sharp, detailed maps of the world and of each dungeon floor, with your trail, pins with notes, and the secrets you found.
 - A start menu, a file select screen, and an item bar in the same sharp style.
 - Fast travel from the map with the flute's bird, also in the Dark World.
+- Fog of war, if you want it: places you have not seen are dark while you play. No style turns it on.
 
 **Play**
 
 - Lock-on, a short jump, and a jump attack.
 - Rhiannon, a horse that Link can call once he has the Master Sword. She gallops, leaps low fences, and charges.
 - A gem that pulses near secrets you have not found.
-- Controller vibration for hits, sword swings, landings, explosions, and doors.
+- Vibration for hits, sword swings, landings, explosions, and doors: in your controller, or in the phone when no controller is connected.
 
 **Your devices**
 
-- On-screen controls for the iPhone and the iPad: a D-pad and all the buttons show over the game, so you need no controller.
-- The game data, the saves, the character sprites, and your own music pack can go between your Mac, iPhone, iPad, and Apple TV through your own iCloud. Then only one device needs the ROM. This needs a build signed with an Apple developer account ([why](docs/icloud-saves.md)).
-- Orchestral music: the game can play an MSU-1 music pack in place of its own music. The pack is not part of this project or of its downloads. You bring your own. We use the [Master Orchestral Set by JUD6MENT](https://www.youtube.com/watch?v=Vd-RK6hgg_U).
+- On-screen controls for phones and tablets: a D-pad and all the buttons show over the game, so you need no controller.
+- The game data, the saves, the character sprites, and your own music pack can go between your Mac, iPhone, iPad, and Apple TV through your own iCloud. Then only one device needs the ROM. The Mac download syncs between your Macs. To include an iPhone, an iPad, or an Apple TV, build all of them with your own Apple developer account ([why](docs/icloud-saves.md)).
+- On Windows, Linux, and Android, choose a folder that a tool such as Syncthing or Dropbox keeps the same on your devices. The game syncs the saves, the sprites, and the music with it.
+- Orchestral music: one switch downloads the [Master Orchestral Set by JUD6MENT](https://www.youtube.com/watch?v=Vd-RK6hgg_U) from its own page (553 MB), and the game plays it in place of its own music. You can use another MSU-1 pack too. No pack is part of this project or of its downloads.
 - A small local web page with the game's state, for a second screen or a stream. It is off by default, and only your own computer can read it.
 
 Each feature, its key, and its limits are in [docs/modern-features.md](docs/modern-features.md).
@@ -64,18 +67,23 @@ Each feature, its key, and its limits are in [docs/modern-features.md](docs/mode
 ## What you need
 
 - Your own copy of the US version of the game as a file (`.sfc` or `.smc`). Its SHA-1 is `6D4F10A8B10E10DBE624CB23CF03B88BB8252973`. The launcher checks it.
-- For the Mac app: macOS 15 or later. For the iPhone, the iPad, and the Apple TV: iOS 27, iPadOS 27, or tvOS 27, and a Mac with Xcode 27 to build the app.
+- A Mac with macOS 15 or later, a PC with Windows 10 or 11, Linux from 2022 or later, a Steam Deck, or Android 10 or later. For the iPhone, the iPad, and the Apple TV: iOS 27, iPadOS 27, or tvOS 27, and a Mac with Xcode 27 to build the app.
 
 The game reads its levels, pictures, and sounds out of your file once and keeps them on your device. After that it does not need the file.
 
-## Install on the Mac
+## Install
 
-1. Download the zip from the Releases page and open it.
-2. Move `Zelda3 Launcher.app` to your Applications folder and open it.
-3. macOS blocks the app, because this version is not notarized by Apple. If you trust this project, follow [Apple's steps](https://support.apple.com/102445): open System Settings, Privacy & Security, scroll down, and click **Open Anyway**. If you do not want to do that, build the app yourself (below).
-4. Click **Set Up**, choose your ROM, and click **Play**.
+| Your device | The file on the [Releases page](https://github.com/codercotton/zelda3/releases/latest) | Then |
+| --- | --- | --- |
+| Mac | `zelda3-0.2-macos.zip` | Move the app to Applications and open it. Apple checked it (notarized). |
+| Windows | `zelda3-0.2-windows-x64.zip` | Extract it and start `Zelda3 Launcher.exe`. Windows can warn, because the program is not signed. |
+| Linux, Intel or AMD | `zelda3-0.2-linux-x64.tar.gz` | Extract it and start `zelda3-launcher`. |
+| Linux, ARM | `zelda3-0.2-linux-arm64.tar.gz` | The same. |
+| Steam Deck | `zelda3-0.2-linux-x64.tar.gz` | Put it on the Deck in Desktop Mode and add it to Steam: [the Deck's guide](docs/steam-deck.md). |
+| Android | `zelda3-0.2-android-universal.apk` | Open it on the phone and allow the install. |
+| iPhone, iPad, Apple TV | No download | [Build it with Xcode](#the-iphone-ipad-and-apple-tv-app). |
 
-The app keeps the game's files, your settings, and your saves in `~/Library/Application Support/Zelda3`.
+**[The install guide](docs/install.md)** has every step, the warnings you can see, updates, and where your saves are. On the first start, choose your ROM and click **Play**.
 
 ## Build it yourself
 
@@ -143,7 +151,16 @@ make
 ./zelda3
 ```
 
-### Windows, Linux, and Nintendo Switch
+### Windows, Linux, and Android
+
+[docs/pc-build.md](docs/pc-build.md) has the steps for the Windows and Linux downloads, and [docs/android-build.md](docs/android-build.md) the ones for the Android app. On Linux with GCC and SDL2, this makes the game with its settings screen:
+
+```sh
+make WITH_PC=1
+./zelda3
+```
+
+### Nintendo Switch
 
 Upstream's steps are in [BUILDING.md](BUILDING.md).
 
@@ -154,8 +171,14 @@ Upstream's steps are in [BUILDING.md](BUILDING.md).
 | macOS, Apple silicon | We play and test here. |
 | macOS, Intel | The app has an Intel part. Nobody tried it on an Intel Mac. |
 | iPad Pro, Apple TV 4K | The game runs on real devices, with some checks still open. |
-| iPhone | New in this version. The game plays with the on-screen controls in the simulators of the iPhone 18 Pro and the iPhone Duo. One real iPhone got the game data and the saves from iCloud and ran the game, in a short test. Known problem: the game can be silent after you open the app. To bring the sound back, change a setting and close Settings. |
-| Windows, Linux, Nintendo Switch | Upstream supports them. Nobody built or tested this fork there. |
+| iPhone | The game runs on one real iPhone. Known problem: it can be silent after you open the app. To bring the sound back, change a setting and close Settings. |
+| Android | Our tests play the game on emulators and on one real Galaxy phone. No real controller was tried. |
+| Windows | Our tests play the Windows program and click through the launcher in Windows 11, in a virtual machine. Nobody tried a real PC yet. |
+| Linux | The same, in Debian 12, for Intel and AMD and for ARM. |
+| Steam Deck | Nobody tried a real one. We tested with its screen size and a copy of its controller. |
+| Nintendo Switch | Upstream supports it. Nobody built this fork there. |
+
+If you try it on a system that we did not, please [tell us how it went](https://github.com/codercotton/zelda3/issues).
 
 ## Controls
 
@@ -197,7 +220,7 @@ The rest is in the `[KeyMap]` part of `zelda3.ini`.
 
 `tools/tests/run.sh` builds the game and plays it with no window. It compares 72 pictures with the upstream game, compares the RAM with your ROM's own code, and checks rumble, landings, dungeon doors, the seamless overworld, the lock-on, the horse, and the maps. It needs your ROM and takes about a minute and a half. See [tools/tests/README.md](tools/tests/README.md).
 
-The launcher's own tests need no ROM: `cd launcher && swift test`.
+The launcher's own tests need no ROM: `cd launcher && swift test`. The tests of every platform are in [docs/testing.md](docs/testing.md).
 
 ## Extend it with your own agent
 

@@ -43,9 +43,9 @@ public enum Preset: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Settings the presets leave as they are: a limit, a spoiler, a sub-option and a local web
-    /// server. Every other setting of `[Features]` is managed.
-    public static let unmanagedFeatures: Set<String> = ["ItemSwitchLRLimit", "LockOnToggle", "MapAllSecrets", "CompanionApi"]
+    /// Settings the presets leave as they are: a limit, a spoiler, a sub-option, a local web server
+    /// and the fog of war, which makes the game harder. Every other setting of `[Features]` is managed.
+    public static let unmanagedFeatures: Set<String> = ["ItemSwitchLRLimit", "LockOnToggle", "MapAllSecrets", "CompanionApi", "FogOfWar"]
 
     /// The settings the presets set: the aspect ratio, autosave, the renderer, the world map,
     /// sprite flicker and the features. Sound, the window, keys and the gamepad are not in it.

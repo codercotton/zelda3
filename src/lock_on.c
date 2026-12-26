@@ -60,7 +60,7 @@ static bool LockOn_InReach(int k, int range) {
 // stones, fireballs, beams, bombs. The game gives most of them sprite_defl_bits bit 6, which
 // the Zora (0x55) and the Pirogusu (0x94) have too. The rest share the type of the enemy they
 // come from.
-static bool LockOn_IsShot(int k) {
+bool LockOn_IsShot(int k) {
   switch (sprite_type[k]) {
   case 0x10: return true;                       // the small balloons of an Octoballoon
   case 0x4a: return sprite_C[k] != 0;           // a bomb, not the bomb guard
@@ -79,10 +79,11 @@ static bool LockOn_IsShot(int k) {
 // 0xD8 on) or a shot, and not one of the people and things the game draws with sprite_flags2
 // bits 5 and 7 (the sweeping lady, the apple). Sprites the game does not count as enemies for
 // a room (sprite_flags4 bit 6) count when they have a little health: Keese, Zoras and the
-// yellow Stalfos, but not the anti-fairies, laser eyes and spike blocks.
+// yellow Stalfos, but not the anti-fairies, laser eyes and spike blocks. The fog of war hides
+// an enemy from the lock-on too.
 static bool LockOn_IsEnemy(int k) {
   if (sprite_type[k] >= 0xD8 || (sprite_flags3[k] & 0x40) || (sprite_flags2[k] & 0xa0) == 0xa0 ||
-      LockOn_IsShot(k))
+      LockOn_IsShot(k) || Fog_HidesSprite(k))
     return false;
   return !(sprite_flags4[k] & 0x40) || (sprite_health[k] >= 1 && sprite_health[k] <= 16);
 }
@@ -117,6 +118,13 @@ static int LockOn_Target(void) {
     return -1;
   int k = (lockon_target - 1) & 15;
   return sprite_state[k] == 9 ? k : -1;
+}
+
+uint32 LockOn_ChooseType(uint32 features, uint32 config, int buttons, int touch) {
+  enum { kButton_L = 1 << 10 };
+  if (!(config & kFeatures1_LockOn) || !((buttons | touch) & kButton_L))
+    return features;
+  return (touch & kButton_L) ? config | kFeatures1_LockOnToggle : config;
 }
 
 void LockOn_BeforeFrame(void) {

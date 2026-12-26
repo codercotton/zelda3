@@ -116,6 +116,7 @@
 				CODE_SIGN_ENTITLEMENTS = Resources/Zelda3Launcher.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = U395FEYK68;
+				ENABLE_HARDENED_RUNTIME = YES;
 				EXECUTABLE_NAME = Zelda3Launcher;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Resources/Info.plist;

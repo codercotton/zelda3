@@ -28,6 +28,22 @@
 #include "load_gfx.h"
 #include "util.h"
 #include "audio.h"
+#include "crt.h"
+
+// Ours: the game runs inside an app that has the screens around it: ios/ and android/.
+#if defined(__IPHONEOS__) || defined(__ANDROID__)
+#define ZELDA3_HOST_APP
+#endif
+// Ours: a settings screen shows over the game: the app's, or pc/screen.c on Windows and Linux,
+// where the Makefile sets ZELDA3_PC.
+#if defined(ZELDA3_HOST_APP) || defined(ZELDA3_PC)
+#define ZELDA3_HOST_SETTINGS
+#endif
+#ifdef ZELDA3_PC
+#include "../pc/screen.h"
+#include "../pc/setup.h"
+#include "../pc/sync.h"
+#endif
 
 static bool g_run_without_emu = 0;
 
@@ -72,7 +88,7 @@ static uint32 g_gamepad_modifiers;
 static uint16 g_gamepad_last_cmd[kGamepadBtn_Count];
 
 void NORETURN Die(const char *error) {
-#if defined(NDEBUG) && defined(_WIN32)
+#if (defined(NDEBUG) && defined(_WIN32)) || defined(ZELDA3_PC)
   SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, kWindowTitle, error, NULL);
 #endif
   fprintf(stderr, "Error: %s\n", error);
@@ -80,6 +96,9 @@ void NORETURN Die(const char *error) {
 }
 
 void ChangeWindowScale(int scale_step) {
+#ifdef __ANDROID__  // Ours: the window is always the screen.
+  return;
+#endif
   if ((SDL_GetWindowFlags(g_window) & (SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MINIMIZED | SDL_WINDOW_MAXIMIZED)) != 0)
     return;
   int screen = SDL_GetWindowDisplayIndex(g_window);
@@ -263,6 +282,7 @@ static bool SdlRenderer_Init(SDL_Window *window) {
 }
 
 static void SdlRenderer_Destroy() {
+  Crt_Destroy();
   SDL_DestroyTexture(g_texture);
   SDL_DestroyRenderer(g_renderer);
 }
@@ -304,8 +324,20 @@ static void SdlRenderer_EndDraw() {
 //  uint64 after = SDL_GetPerformanceCounter();
 //  float v = (double)(after - before) / SDL_GetPerformanceFrequency();
 //  printf("%f ms\n", v * 1000);
+#ifndef ZELDA3_HOST_APP
+  // Ours: bars thinner than a pixel of the frame are no bars. At 16:10 the frame is 358 pixels
+  // wide, which left a black column at each side of a Steam Deck's screen.
+  int out_w, out_h;
+  if (!g_config.ignore_aspect_ratio && SDL_GetRendererOutputSize(g_renderer, &out_w, &out_h) == 0) {
+    bool fills = abs(out_w * g_snes_height - out_h * g_snes_width) < IntMin(out_w, out_h);
+    SDL_RenderSetLogicalSize(g_renderer, fills ? 0 : g_snes_width, fills ? 0 : g_snes_height);
+  }
+#endif
   SDL_RenderClear(g_renderer);
-  SDL_RenderCopy(g_renderer, g_texture, &g_sdl_renderer_rect, NULL);
+  if (g_config.crt_filter)
+    Crt_Draw(g_renderer, g_texture, &g_sdl_renderer_rect, g_config.crt_filter);
+  else
+    SDL_RenderCopy(g_renderer, g_texture, &g_sdl_renderer_rect, NULL);
   SDL_RenderPresent(g_renderer); // vsyncs to 60 FPS?
 }
 
@@ -318,9 +350,9 @@ static const struct RendererFuncs kSdlRendererFuncs  = {
 
 void OpenGLRenderer_Create(struct RendererFuncs *funcs, bool use_opengl_es);
 
-#ifdef __IPHONEOS__
+#ifdef ZELDA3_HOST_SETTINGS
 static bool g_main_loop_runs;
-// Ours, for the iPad app. iPadOS ends an app in the background with no quit event, so the app
+// Ours, for the apps. The system ends an app in the background with no quit event, so the app
 // asks for the autosave on its way there. It asks for a load when it put newer saves in the folder.
 void Zelda3_Autosave(bool load) {
   if (!g_main_loop_runs)
@@ -331,19 +363,40 @@ void Zelda3_Autosave(bool load) {
     HandleCommand((load ? kKeys_Load : kKeys_Save) + 0, true);
 }
 
-// Ours, for the iPad app's settings screen (ios/Zelda3/Settings.swift). The game's loop asks the
-// app each frame. The screen shows from Host_Settings, so the game stands still under it. After
-// a change to the settings the loop ends as at a quit, and the app calls main again
+// Ours, for the app's settings screen (Settings.swift, SettingsActivity.kt). The game's loop asks
+// the app each frame. The screen shows from Host_Settings, so the game stands still under it.
+// After a change to the settings the loop ends as at a quit, and the app calls main again
 // (Zelda3_StartsAgain). That run reads the new settings and keeps the machine with its state.
-bool Host_WantsSettings(void);
-bool Host_Settings(void);
-// The app plays the vibration itself: ios/Zelda3/Rumble.swift says why.
-void Host_Rumble(float low, float high, double seconds);
-// The buttons that are down on the app's on-screen controls: ios/Zelda3/TouchControls.swift.
-int Host_TouchButtons(void);
-void Host_SideInsets(float insets[2]);
 static bool g_start_again;
 bool Zelda3_StartsAgain(void) { return g_start_again; }
+#endif
+
+#ifdef ZELDA3_PC
+// Both sticks pressed in, which no default uses. The keyboard has Escape (the main loop).
+static bool Host_WantsSettings(void) {
+  uint32 sticks = 1 << kGamepadBtn_L3 | 1 << kGamepadBtn_R3;
+  return (g_gamepad_modifiers & sticks) == sticks;
+}
+static bool Host_Settings(void) {
+  // The screen takes the events, so what is down now would stay down.
+  g_input1_state = g_gamepad_buttons = g_gamepad_modifiers = g_turbo = 0;
+  // A new sync folder can bring newer saves, which replace the ones here.
+  Zelda3_Autosave(false);
+  bool changed = PcScreen_Run(g_window, &g_renderer_funcs, g_snes_width * kDetailedMap_Scale, g_snes_height * kDetailedMap_Scale);
+  if (Sync_TakeNews())
+    Zelda3_Autosave(true);
+  return changed;
+}
+#endif
+
+#ifdef ZELDA3_HOST_APP
+bool Host_WantsSettings(void);
+bool Host_Settings(void);
+// The app plays the vibration itself: ios/Zelda3/Rumble.swift says why. SDL2 has none on Android.
+void Host_Rumble(float low, float high, double seconds);
+// The buttons that are down on the app's on-screen controls: TouchControls.swift, ControlsView.kt.
+int Host_TouchButtons(void);
+void Host_SideInsets(float insets[2]);
 
 // Ours: fits the frame in the app's window. The window's size and its safe area can change at any
 // time: a hinge, a turn of the device, another app beside it.
@@ -389,11 +442,11 @@ int main(int argc, char** argv) {
   // Ours: a start after the app's settings screen loads these again too, for a new Link sprite.
   LoadAssets();
   LoadLinkGraphics();
-#ifdef __IPHONEOS__
+#ifdef ZELDA3_HOST_SETTINGS
   if (!g_start_again)
 #endif
     ZeldaInitialize();
-#ifdef __IPHONEOS__
+#ifdef ZELDA3_HOST_APP
   // Ours: a wide frame takes the shape of the device's screen, not the shape the setting names.
   SDL_Rect screen;
   if (g_config.extended_aspect_ratio && SDL_InitSubSystem(SDL_INIT_VIDEO) == 0 && SDL_GetDisplayBounds(0, &screen) == 0) {
@@ -425,6 +478,7 @@ int main(int argc, char** argv) {
   ZeldaEnableMsu(g_config.enable_msu);
   ZeldaSetLanguage(g_config.language);
 
+  g_win_flags = SDL_WINDOW_RESIZABLE;  // Ours: a start in place has the flags of the run before.
   if (g_config.fullscreen == 1)
     g_win_flags ^= SDL_WINDOW_FULLSCREEN_DESKTOP;
   else if (g_config.fullscreen == 2)
@@ -455,14 +509,18 @@ int main(int argc, char** argv) {
   int window_width  = custom_size ? g_config.window_width  : g_current_window_scale * g_snes_width;
   int window_height = custom_size ? g_config.window_height : g_current_window_scale * g_snes_height;
 
-#ifdef __IPHONEOS__
-  // Ours: iPadOS has no desktop OpenGL, so the SDL renderer draws (with Metal). The frame
+#ifdef ZELDA3_HOST_APP
+  // Ours: the apps have no desktop OpenGL, so the SDL renderer draws. The frame
   // fills the screen, at the screen's full resolution.
   g_win_flags = SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_ALLOW_HIGHDPI;
+#ifdef __ANDROID__  // GameActivity hides Android's bars. SDL shows them for a moment after a pause, and they can stay.
+  g_win_flags = SDL_WINDOW_ALLOW_HIGHDPI;
+#endif
   g_renderer_funcs = kSdlRendererFuncs;
 #else
-  if (g_config.output_method == kOutputMethod_OpenGL ||
-      g_config.output_method == kOutputMethod_OpenGL_ES) {
+  // Ours: the CRT filters need the SDL renderer. A shader of the player's own comes first.
+  if ((g_config.output_method == kOutputMethod_OpenGL ||
+       g_config.output_method == kOutputMethod_OpenGL_ES) && (g_config.shader || !g_config.crt_filter)) {
     g_win_flags |= SDL_WINDOW_OPENGL;
     OpenGLRenderer_Create(&g_renderer_funcs, (g_config.output_method == kOutputMethod_OpenGL_ES));
   } else {
@@ -476,6 +534,11 @@ int main(int argc, char** argv) {
     return 1;
   }
   g_window = window;
+#ifdef ZELDA3_PC  // Ours: no mouse pointer over a full-screen game, as after Alt+Enter
+  g_cursor = g_config.fullscreen == 0;
+  SDL_ShowCursor(g_cursor);
+  Setup_SetIcon(window);
+#endif
   SDL_SetWindowHitTest(window, HitTestCallback, NULL);
 
   if (!g_renderer_funcs.Initialize(window))
@@ -523,7 +586,7 @@ int main(int argc, char** argv) {
   uint32 frameCtr = 0;
   bool audiopaused = true;
 
-#ifdef __IPHONEOS__
+#ifdef ZELDA3_HOST_SETTINGS
   if (g_start_again) {
     g_start_again = false;
     ZeldaApuLock();
@@ -533,7 +596,7 @@ int main(int argc, char** argv) {
 #endif
   if (g_config.autosave)
     HandleCommand(kKeys_Load + 0, true);
-#ifdef __IPHONEOS__
+#ifdef ZELDA3_HOST_SETTINGS
   g_main_loop_runs = true;
   g_host_has_settings = true;
 #endif
@@ -567,6 +630,10 @@ int main(int argc, char** argv) {
         }
         break;
       case SDL_KEYDOWN:
+#ifdef ZELDA3_PC
+        if (event.key.keysym.sym == SDLK_ESCAPE && !event.key.repeat && !FindCmdForSdlKey(SDLK_ESCAPE, 0))
+          g_host_wants_settings = true;
+#endif
         HandleInput(event.key.keysym.sym, event.key.keysym.mod, true);
         break;
       case SDL_KEYUP:
@@ -580,7 +647,7 @@ int main(int argc, char** argv) {
 
     CompanionApi_Poll();
 
-#ifdef __IPHONEOS__
+#ifdef ZELDA3_HOST_SETTINGS
     // The app asks each frame, and the start menu's Settings entry asks with its flag.
     bool wants_settings = Host_WantsSettings();
     if (wants_settings || g_host_wants_settings) {
@@ -592,8 +659,15 @@ int main(int argc, char** argv) {
         break;
       }
     }
-    // Ours: the game stands still while the app is not in front. SDL2 marks the window minimized then.
+#endif
+#ifdef ZELDA3_HOST_APP
+    // Ours: the game stands still while the app is not in front. SDL2 marks the window minimized
+    // then, and on Android it takes the focus.
+#ifdef __ANDROID__
+    if (!(SDL_GetWindowFlags(g_window) & SDL_WINDOW_INPUT_FOCUS)) {
+#else
     if (SDL_GetWindowFlags(g_window) & SDL_WINDOW_MINIMIZED) {
+#endif
       if (!audiopaused && device)
         SDL_PauseAudioDevice(device, audiopaused = true);
       SDL_Delay(16);
@@ -617,8 +691,10 @@ int main(int argc, char** argv) {
     if (g_input1_state & 0xf0)
       g_gamepad_buttons = 0;
     inputs |= g_gamepad_buttons;
-#ifdef __IPHONEOS__
-    inputs |= Host_TouchButtons();
+#ifdef ZELDA3_HOST_APP
+    int touch = Host_TouchButtons();
+    g_wanted_zelda_features1 = LockOn_ChooseType(g_wanted_zelda_features1, g_config.features1, inputs, touch);
+    inputs |= touch;
 #endif
 
     inputs = Zoom_SelectButtons(inputs, g_config.select_zoom);
@@ -634,7 +710,7 @@ int main(int argc, char** argv) {
       continue;
     }
 
-#ifdef __IPHONEOS__
+#ifdef ZELDA3_HOST_APP
     FitFrameInWindow();
 #endif
     DrawPpuFrameWithPerf();
@@ -836,7 +912,7 @@ static void RumbleGamepads(void) {
   uint32 ms;
   if (!Vibration_Take(&low, &high, &ms))
     return;
-#ifdef __IPHONEOS__
+#ifdef ZELDA3_HOST_APP
   Host_Rumble(low / 65535.0f, high / 65535.0f, ms / 1000.0);
 #else
   for (int i = 0; i < SDL_NumJoysticks(); i++) {

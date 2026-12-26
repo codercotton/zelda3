@@ -305,7 +305,7 @@ static void Menu_DrawChoice(DmapCanvas *cv, int x, int y, int w) {
 }
 
 static void Menu_DrawItems(DmapCanvas *cv, int px, int py, int pw, int ph) {
-  static const char *const kButtons[4] = { "Y", "X", "L", "R" };
+  const char kButtons[4][2] = { { "ABXY"[g_host_buttons[3]] }, { "ABXY"[g_host_buttons[2]] }, "L", "R" };
   Menu_DrawPanel(cv, px, py, pw, ph, "Items");
   bool buttons = (enhanced_features0 & kFeatures0_SwitchLR) != 0;
   int held = GetCurrentItemButtonIndex();

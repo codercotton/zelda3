@@ -99,6 +99,23 @@ public enum SettingsSchema {
 
     public static let all: [Setting] = general + graphics + sound + features + keyMap + gamepadMap
 
+    /// Settings that do nothing on an iPhone, an iPad or an Apple TV: the app draws full screen in
+    /// its own way, has no title bar, and stands still when it is not in front, so it can serve no other app.
+    private static let unusedInApp: Set<String> = [
+        "General.DisplayPerfInTitle", "Graphics.Fullscreen", "Graphics.IgnoreAspectRatio",
+        "Graphics.OutputMethod", "Features.CompanionApi",
+    ]
+
+    /// The settings that the app's settings screen shows. The others do nothing there, or have a
+    /// page of their own or no control for a finger.
+    public static func isInApp(_ setting: Setting) -> Bool {
+        guard !unusedInApp.contains(setting.id) else { return false }
+        switch setting.kind {
+        case .toggle, .choice, .percent, .aspectRatio: return true
+        default: return false
+        }
+    }
+
     public static func settings(in section: IniSection) -> [Setting] {
         all.filter { $0.section == section }
     }
@@ -157,6 +174,13 @@ public enum SettingsSchema {
                 help: "A faster SNES picture unit. It can have more bugs."),
         Setting(.graphics, "EnhancedMode7", "Enhanced world map", group: "Picture", .toggle(),
                 help: "Draws the world map (Mode 7) at a higher resolution. Needs the optimized renderer."),
+        Setting(.graphics, "CrtFilter", "CRT filter", group: "Picture", .choice([
+            Choice("Off", "Off"),
+            Choice("Scanlines", "Scanlines"),
+            Choice("Monitor", "Monitor"),
+            Choice("Television", "Television"),
+        ]), help: "Shows the game as an old screen does. Scanlines: crisp pixels with a dark line between the lines of the game. Monitor: also soft pixels and fine red, green and blue stripes. Television: also a bent picture with round, darker corners. The picture gets a bit darker.",
+                builtInDefault: "Off"),
         Setting(.graphics, "NoSpriteLimits", "No sprite flicker", group: "Picture", .toggle(),
                 help: "Removes the SNES limit of sprites per line, so sprites do not flicker or vanish."),
         Setting(.graphics, "DimFlashes", "Dim flashes", group: "Picture", .toggle(),
@@ -243,6 +267,13 @@ public enum SettingsSchema {
                 help: "X outdoors opens a sharp, zoomable map of the real overworld in place of the mode 7 map. It shows where Link has been, his trail, your own pins with notes and the secrets you found, with how many are left in each area. Start opens a checklist of places. X in a dungeon opens a sharp dungeon map in the classic style: one floor fills the screen with the rooms' real shapes and contents (blocks, pots, torches), the secrets found and how many are left on each floor. L and R zoom in on it."),
         Setting(.features, "MapAllSecrets", "Show all secrets on the map", group: "Modern", .toggle(),
                 help: "With the detailed maps: both maps also show the secrets you have not found yet, in grey. A spoiler for completionists."),
+        Setting(.features, "FogOfWar", "Fog of war", group: "Modern", .choice([
+            Choice("Off", "Off"),
+            Choice("Near", "Near, 5 tiles"),
+            Choice("Normal", "Normal, 7 tiles"),
+            Choice("Far", "Far, 10 tiles"),
+        ]), help: "Outdoors, land that Link has not been near is dark and grey. A circle around him is clear, and land that was clear once stays clear, in each save file. The dark hides enemies, but not their shots, and the lock-on takes nothing there. The detailed map shows the same fog. Needs the optimized renderer.",
+                builtInDefault: "Off"),
         Setting(.features, "FastTravel", "Fast travel from the map", group: "Modern", .toggle(),
                 help: "With the detailed maps: once the flute calls the bird, the world map shows the bird's eight drop points. Put the cross on one and press A, and the bird takes Link there."),
         Setting(.features, "DarkWorldBird", "The bird in the Dark World", group: "Modern", .toggle(),
@@ -259,14 +290,14 @@ public enum SettingsSchema {
         Setting(.features, "LockOnToggle", "Targeting type", group: "Modern", .choice([
             Choice("0", "Hold"),
             Choice("1", "Toggle"),
-        ]), help: "Hold: the lock-on lasts while you hold L. Toggle: a press of L locks on, and the next press ends the lock.",
+        ]), help: "Hold: the lock-on lasts while you hold L. Toggle: a press of L locks on, and the next press ends the lock. The on-screen L of a phone or tablet always toggles.",
                 builtInDefault: "0"),
         Setting(.features, "Jump", "Jump", group: "Modern", .toggle(),
                 help: "A short hop with A, when nothing in front of Link takes A (to talk, read, lift, pull or open). Link hops over enemies and low things, not over pits, water or ledges. With the Pegasus Boots, A hops at once too: hold A through the hop, and Link dashes when he lands."),
         Setting(.features, "JumpAttack", "Jump attack", group: "Modern", .toggle(),
                 help: "With the jump: press B in the air to swing the sword. Link keeps moving, and the swing's hits do double damage while he is in the air."),
         Setting(.features, "ControllerVibration", "Controller vibration", group: "Modern", .toggle(),
-                help: "The controller vibrates with the game: when Link is hit, a short tick with each sword swing, arrow, caught boomerang and landed jump, and a heavy thud at a hammer blow, an explosion, a boulder that lands near him and a shutter door that closes. It also vibrates while the screen shakes. Needs a controller with vibration motors."),
+                help: "The controller vibrates with the game: when Link is hit, a short tick with each sword swing, arrow, caught boomerang and landed jump, and a heavy thud at a hammer blow, an explosion, a boulder that lands near him and a shutter door that closes. It also vibrates while the screen shakes. Needs a controller with vibration motors, or an iPhone: with no controller connected, the iPhone itself vibrates."),
         Setting(.features, "ModernMenu", "Modern menus", group: "Modern", .toggle(),
                 help: "Start opens a sharp item menu on the whole screen, in the style of the detailed maps. It is there at once, with no slide from the top. The d-pad chooses the item, A the bottle, and Start closes it. It also shows the equipment, the pendants or crystals, the pieces of heart and the dungeon's map, compass and big key. The screen where you choose, copy, erase and name a file is modern too: each file shows its items, the next step of the quest, the play time and more."),
     ]

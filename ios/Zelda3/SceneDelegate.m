@@ -40,3 +40,16 @@
 }
 
 @end
+
+// A closed iPhone Duo keeps a strip at one side of the screen for the system's bar with the clock.
+// The game hides that bar, so it takes the strip too: the on-screen controls are at both edges.
+@interface SDL_uikitviewcontroller : UIViewController
+@end
+
+@implementation SDL_uikitviewcontroller (FullWidth)
+
+- (UIVerticalBarBehavior)preferredVerticalBarBehavior API_AVAILABLE(ios(27.1), tvos(27.1)) {
+  return UIVerticalBarBehaviorDisabled;
+}
+
+@end

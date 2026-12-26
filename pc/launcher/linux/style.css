@@ -1,0 +1,25 @@
+/* The colors of the Mac's launcher: Theme.swift there. The settings follow the player's desktop. */
+.launcher {
+  color: white;
+  background-image: radial-gradient(circle at 50% 36%, rgba(255, 214, 97, .16), transparent 330px),
+                    linear-gradient(#0d3326, #030f0d);
+}
+.launcher headerbar { background: none; box-shadow: none; color: rgba(255, 255, 255, .7); }
+.launcher .emblem { -gtk-icon-shadow: 0 0 28px rgba(255, 214, 97, .45); margin-bottom: 14px; }
+.launcher .series { font-family: serif; font-size: 13pt; letter-spacing: 6px; color: #ffd661; }
+.launcher .title { font-family: serif; font-size: 36pt; font-weight: bold; text-shadow: 0 2px 6px rgba(0, 0, 0, .6); }
+.launcher .mark {
+  font-family: "Z003", "URW Chancery L", serif; font-style: italic; font-size: 27pt; font-weight: bold;
+  color: #ffd661; text-shadow: 0 1px 2px rgba(0, 0, 0, .85), 0 0 10px rgba(255, 214, 97, .35);
+  transform: translate(124px, 26px) rotate(-8deg);
+}
+.launcher .bar { padding: 18px 24px; background: rgba(0, 0, 0, .35); border-top: 1px solid rgba(255, 255, 255, .08); }
+.launcher .dot { min-width: 10px; min-height: 10px; border-radius: 5px; background: #57c478; }
+.launcher .dot.waits { background: #f0a860; }
+.launcher .detail { color: rgba(255, 255, 255, .6); }
+.launcher button.pill { padding: 10px 24px; }
+.launcher button.plain { color: white; background: rgba(255, 255, 255, .12); }
+.launcher button.plain:hover { background: rgba(255, 255, 255, .2); }
+.launcher button.gold { color: #332100; font-weight: bold; background: linear-gradient(#ffe68c, #db9929); }
+.launcher button.gold:hover { background: linear-gradient(#fff0b0, #e8a838); }
+.pages { background: none; }

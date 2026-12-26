@@ -71,7 +71,12 @@ public struct MusicFiles: Sendable {
         values.contentModificationDate = date
         values.isExcludedFromBackup = true
         try part.setResourceValues(values)
-        guard rename(part.path(percentEncoded: false), url(name).path(percentEncoded: false)) == 0 else {
+        try move(part, to: name)
+    }
+
+    /// In one step, over an old file too.
+    func move(_ file: URL, to name: String) throws {
+        guard rename(file.path(percentEncoded: false), url(name).path(percentEncoded: false)) == 0 else {
             throw CocoaError(.fileWriteUnknown)
         }
     }
@@ -119,7 +124,7 @@ extension GameCloud {
                 let id = { CKRecord.ID(recordName: $0, zoneID: zoneID) }
                 let record = CKRecord(recordType: type, recordID: id(name))
                 fields(record)
-                let results = try await database.modifyRecords(saving: [record], deleting: deleting.map(id), savePolicy: .allKeys)
+                let results = try await database.modifyRecords(saving: [record], deleting: deleting.map(id), savePolicy: .allKeys, atomically: true)
                 for result in results.saveResults.values { _ = try result.get() }
                 for result in results.deleteResults.values { try result.get() }
             }
@@ -148,7 +153,7 @@ extension GameCloud {
             for (index, name) in new.enumerated() {
                 try await progress(index, new.count)
                 let id = CKRecord.ID(recordName: name, zoneID: zoneID)
-                guard let record = try await database.records(for: [id])[id]?.get(), let date = record[dateKey] as? Date,
+                guard let record = try await database.records(for: [id], desiredKeys: nil)[id]?.get(), let date = record[dateKey] as? Date,
                       let source = (record[fileKey] as? CKAsset)?.fileURL else { continue }
                 try here.take(source, as: name, date: date)
             }
@@ -162,12 +167,12 @@ extension GameCloud {
     }
 
     /// The player waits for these requests, and a large file can need minutes.
-    private static func inMusic<T: Sendable>(_ zone: String, _ body: @Sendable (CKDatabase, CKRecordZone.ID) async throws -> T) async throws -> T {
-        guard let database = try await database() else { throw NoAccount() }
+    private static func inMusic<T: Sendable>(_ zone: String, _ body: @Sendable (any CloudStore, CKRecordZone.ID) async throws -> T) async throws -> T {
+        guard let database = try await PlayersCloud.current.database() else { throw NoAccount() }
         let configuration = CKOperation.Configuration()
         configuration.qualityOfService = .userInitiated
         configuration.timeoutIntervalForResource = 15 * 60
-        return try await database.configuredWith(configuration: configuration) { try await body($0, CKRecordZone.ID(zoneName: zone)) }
+        return try await database.with(configuration) { try await body($0, CKRecordZone.ID(zoneName: zone)) }
     }
 }
 
@@ -181,22 +186,31 @@ public final class CloudMusic {
         No tracks come with this app. We use the [Master Orchestral Set by JUD6MENT](https://www.youtube.com/watch?v=Vd-RK6hgg_U). \
         Its page credits the artists.
         """
+    /// Where the tracks come from, in Markdown.
+    public static let source = "The tracks download from [MediaFire](\(WebMusic.page))."
     /// The pack in iCloud. Nil with none, and before iCloud answered.
     private var pack: MusicPack?
     public private(set) var busy = false
     /// The file that goes or comes now.
     private var progress: String?
     private var problem: String?
+    /// Why this device has no iCloud. The tracks then come from the web.
+    private var noCloud: String?
+    /// A pack that the player chose, until its tracks are here.
+    @ObservationIgnored private var zip: URL?
     /// What the player last asked of the sharing switch, until it is done.
     private var wanted: Bool?
     @ObservationIgnored private var store: SettingsStore!
     @ObservationIgnored private var again = false
     private let zone: String
+    private let page: URL
 
     /// `zone` is for a test.
-    public init(zone: String = "Music") { self.zone = zone }
+    public convenience init(zone: String = "Music") { self.init(zone: zone, page: WebMusic.page) }
+    init(zone: String = "Music", page: URL) { (self.zone, self.page) = (zone, page) }
 
-    /// Turns the music on or off. On also gets the tracks that iCloud has and this device lacks.
+    /// Turns the music on or off. On also gets the tracks that this device lacks: the player's
+    /// pack in iCloud, or with none there the pack on the web.
     public func turn(_ on: Bool, in store: SettingsStore) {
         let names = store.musicFiles.all.keys
         let mode = if let pack, names.allSatisfy(pack.files.keys.contains) { pack.mode }
@@ -212,6 +226,14 @@ public final class CloudMusic {
     }
 
     public var isShared: Bool { wanted ?? (pack != nil) }
+
+    func canUseZip(_ store: SettingsStore) -> Bool { !busy && pack == nil && store.musicFiles.all.isEmpty }
+
+    /// Plays the tracks of a zip that the player has.
+    func use(_ zip: URL, in store: SettingsStore) {
+        self.zip = zip
+        update(store)
+    }
 
     /// Does what the switches say. A call during a transfer makes it look at them again.
     public func update(_ store: SettingsStore) {
@@ -231,6 +253,12 @@ public final class CloudMusic {
 
     private func work() async throws {
         let files = store.musicFiles
+        if let zip {
+            (self.zip, progress) = (nil, "Unpacking the tracks…")
+            try await files.unpack(zip)
+            store.reloadIfChangedOnDisk()
+            turn(true, in: store)
+        }
         if let wanted {
             if !wanted {
                 try await GameCloud.forget(zone: zone)
@@ -242,11 +270,20 @@ public final class CloudMusic {
             }
             if self.wanted == wanted { self.wanted = nil }
         }
-        pack = try await GameCloud.music(zone: zone)
-        guard let pack, store.musicMode != nil, !files.hasOwn else { return }
-        try await GameCloud.getMusic(pack, to: files, zone: zone) { done, count in
-            if store.musicMode == nil { throw CancellationError() }
-            progress = "Downloading track \(done + 1) of \(count)…"
+        do {
+            (pack, noCloud) = (try await GameCloud.music(zone: zone), nil)
+        } catch let error as GameCloud.NoAccount { (pack, noCloud) = (nil, error.localizedDescription) }
+        guard store.musicMode != nil, !files.hasOwn else { return }
+        if let pack {
+            try await GameCloud.getMusic(pack, to: files, zone: zone) { done, count in
+                if store.musicMode == nil { throw CancellationError() }
+                progress = "Downloading track \(done + 1) of \(count)…"
+            }
+        } else if files.all.isEmpty {
+            try await PlayersCloud.current.webMusic(page, files) {
+                if store.musicMode == nil { throw CancellationError() }
+                progress = $0
+            }
         }
     }
 
@@ -259,19 +296,13 @@ public final class CloudMusic {
                                                       : "\(here) of \(pack.files.count) tracks are here.")
         }
         if here > 0 { return "\(here) tracks are on this device." }
-        #if os(macOS)
-        return "This Mac has no tracks. Put the files of an MSU-1 music pack in the game folder: msu/alttp_msu-1.pcm, and so on."
-        #else
-        return problem ?? (busy ? "Asking iCloud…" : """
-            Your iCloud has no tracks yet. On your Mac, open Settings in Zelda3 Launcher and turn on Share with iPad and Apple TV.
-            """)
-        #endif
+        return problem ?? (busy ? "Asking iCloud…" : "35 tracks, \(WebMusic.size). Turn this on to download them.")
     }
 
     /// What the sharing switch says below its name.
     public func shareStatus(_ store: SettingsStore) -> String {
         if let progress, wanted != nil { return progress }
-        if let problem { return problem }
+        if let problem = noCloud ?? problem { return problem }
         if let pack { return "\(pack.files.count) tracks, \(pack.size), are in your iCloud." }
         guard let mine = store.musicMode.flatMap(store.musicFiles.pack) else { return "Turn on Orchestral Music first. It needs tracks on this Mac." }
         return "Uses \(mine.size) of your iCloud storage."

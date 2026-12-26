@@ -40,3 +40,6 @@ __pycache__
 /tools/main_copy.inc
 xcuserdata/
 /.venv/
+/sync-folder.txt
+/music-pack.part
+/music-page.part

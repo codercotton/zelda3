@@ -673,7 +673,7 @@ void Ancilla_ExecuteAll() {  // 88832b
   for (int i = 9; i >= 0; i--) {
     cur_object_index = i;
     if (ancilla_type[i]) {
-      ZoomOam_BeforeObject();
+      ZoomOam_BeforeObject(false);
       Ancilla_ExecuteOne(ancilla_type[i], i);
       ZoomOam_AfterObject(Ancilla_GetX(i) - BG2HOFS_copy2 + 8, Ancilla_GetY(i) - BG2VOFS_copy2 + 8);
     }

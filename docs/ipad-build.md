@@ -107,6 +107,7 @@ How it works (`ios/Zelda3/TouchControls.swift`):
 - The game's loop asks `Host_TouchButtons` each frame and adds the answer to the keyboard and the controller. The bits are the game's own buttons, so `[KeyMap]` and `[GamepadMap]` do not change them.
 - One view reads all fingers, so a thumb can roll from one button to the next. The finger that starts on the D-pad steers until it lifts, also when it slides off. A tap that is shorter than a frame still counts for one frame.
 - A button is 60 points wide, or less on a small window. The layout stays inside the safe area.
+- The on-screen L always toggles the lock-on, also when Targeting type is Hold: the thumb that holds L cannot reach the D-pad. L on a controller or a keyboard follows the setting. The last L that went down decides, so the player can change between them at any time (`LockOn_ChooseType` in `src/lock_on.c`, called in the game's loop).
 - The view is in the view that SDL2 draws in (`gameView` in `Host.swift`), as the gear is. So both turn and resize with the game, and the settings screen is above them. The game makes a new window at each start, and the controls move to it.
 
 ### The window and the camera
@@ -115,6 +116,7 @@ The size of the window and the place of the camera change while the game runs: a
 
 - `FitFrameInWindow` in `src/main.c`: the frame has the shape of the screen at the start of the game. It fills a window whose shape is within 5% of its own, and keeps its shape with bars in every other window. The two screens of an iPhone Duo have almost the same shape, so the frame fills both.
 - `Host_SideInsets` gives the safe area at the left and at the right, each on its own. The HUD in the corners (`WidescreenHud = 1`) moves in by that space: `g_host_side_insets`, which `ZeldaDrawPpuFrame` adds to the PPU's `hudCutLeft` and `hudCutRight`. Without that key the HUD stays in the middle of the picture. The picture itself goes on under the camera.
+- A closed iPhone Duo keeps a strip of 82 points at one side for the system's bar with the clock, and it is in the safe area even when the app hides the clock. The game and its settings panel give that bar up (`preferredVerticalBarBehavior`, iOS 27.1; `SceneDelegate.m` for SDL2's view controller, `FullWidthController` in `Settings.swift`), so they have the whole width. The safe area then has the camera's strip at the top, or at the bottom when the device is turned around. With the strip at the top, the camera is at its left end, so `Host_SideInsets` gives the strip's height as the left inset, and the HUD's left corner stays clear of the camera.
 
 ## Settings
 
@@ -187,6 +189,17 @@ The on-screen controls and the iPhone layout, 2026-12-24 (iPhone Duo and iPad Pr
 - Automatic: with the simulator's controller the controls are hidden. With no controller they show. That case is faked: the debugger made `Host_Controller` return nil.
 - Settings on the closed Duo: a change to Classic and Done starts the game again in place, in the same process. The picture is 4:3 with bars, the controls are back, and the D-pad walks Link.
 - The ROM screen fits the closed Duo and is clear of the camera.
+
+The whole width of the closed iPhone Duo, 2026-12-25 (iPhone Duo simulator, iOS 27.3, the Debug build):
+
+- Before, the controls and the settings panel started 82 points from the left. Now both are in the middle, with the device in both landscape positions, closed and open. The panel starts below the camera.
+- The item box and the magic meter are clear of the camera. The first try, with no left inset, had the camera over the item box.
+
+The lock-on of the on-screen L, 2026-12-25 (iPhone Duo simulator, iOS 27.3, the Debug build):
+
+- Targeting type on Hold, Chapter 4 save: a tap of the on-screen L locks on to the enemy, Link walks with the D-pad and still faces it, and the next tap ends the lock.
+- Android has the same rule: `lock` of `android.py`, on the emulator, also with a keyboard that takes a lock over.
+- Not checked: L on a real controller while the on-screen controls show. A test of the rule itself has that case (`eachLHasItsTargetingType`).
 
 The game data from iCloud, 2026-12-24 (iPhone Duo simulator, closed):
 

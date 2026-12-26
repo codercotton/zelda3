@@ -1,0 +1,98 @@
+#cloud-config
+# The first start of the Linux machine (make-vm.sh adds the key).
+hostname: zelda3-linux
+user: {name: zelda3, shell: /bin/bash, lock_passwd: true, sudo: "ALL=(ALL) NOPASSWD:ALL"}
+ssh_pwauth: false
+locale: C.UTF-8
+bootcmd:
+  - dpkg --add-architecture amd64
+apt: {conf: 'APT::Install-Recommends "false";'}
+package_update: true
+packages:
+  # The compilers: for ARM, and for Intel and AMD.
+  - build-essential
+  - gcc-x86-64-linux-gnu
+  - pkgconf
+  - pkgconf:amd64
+  - libasan8:amd64
+  - libubsan1:amd64
+  # For the Parallels Tools, which bring Rosetta: it runs the programs for Intel and AMD
+  - dkms
+  - linux-headers-arm64
+  # The game's checks
+  - curl
+  - python3
+  - python3-evdev
+  - python3-xlib
+  - rsync
+  - zip
+  # A desktop that starts by itself, with sound, and Wayland beside X11
+  - xfce4
+  - lightdm
+  - xserver-xorg
+  - xdotool
+  - x11-apps
+  - imagemagick
+  - pipewire-pulse
+  - wireplumber
+  - pulseaudio-utils
+  - weston
+  # The launcher, and what its checks need: the screen reader's way into a program, and a script font
+  - libgtk-4-dev
+  - libadwaita-1-dev
+  - libgtk-4-1:amd64
+  - libadwaita-1-0:amd64
+  - at-spi2-core
+  - gir1.2-atspi-2.0
+  - python3-gi
+  - fonts-urw-base35
+  # What SDL2 can use on a player's desktop. SDL2 loads these when it finds them there.
+  - libasound2-dev
+  - libasound2-dev:amd64
+  - libpulse-dev
+  - libpulse-dev:amd64
+  - libpipewire-0.3-dev
+  - libpipewire-0.3-dev:amd64
+  - libx11-dev
+  - libx11-dev:amd64
+  - libxext-dev
+  - libxext-dev:amd64
+  - libxrandr-dev
+  - libxrandr-dev:amd64
+  - libxcursor-dev
+  - libxcursor-dev:amd64
+  - libxfixes-dev
+  - libxfixes-dev:amd64
+  - libxi-dev
+  - libxi-dev:amd64
+  - libxss-dev
+  - libxss-dev:amd64
+  - libxkbcommon-dev
+  - libxkbcommon-dev:amd64
+  - libwayland-dev
+  - libwayland-dev:amd64
+  - libdecor-0-dev
+  - libdecor-0-dev:amd64
+  - libdrm-dev
+  - libdrm-dev:amd64
+  - libgbm-dev
+  - libgbm-dev:amd64
+  - libgl-dev
+  - libgl-dev:amd64
+  - libegl-dev
+  - libegl-dev:amd64
+  - libgles-dev
+  - libgles-dev:amd64
+  - libdbus-1-dev
+  - libdbus-1-dev:amd64
+  - libudev-dev
+  - libudev-dev:amd64
+write_files:
+  - path: /etc/lightdm/lightdm.conf.d/zelda3.conf
+    content: "[Seat:*]\nautologin-user=zelda3\nautologin-session=xfce\n"
+  # The checks play a controller.
+  - path: /etc/udev/rules.d/60-zelda3.rules
+    content: "KERNEL==\"uinput\", MODE=\"0666\"\nSUBSYSTEM==\"input\", KERNEL==\"event*\", MODE=\"0666\"\n"
+  - path: /etc/modules-load.d/zelda3.conf
+    content: "uinput\n"
+power_state: {mode: reboot, condition: true}

@@ -36,7 +36,7 @@ extension GameCloud {
     /// saves. The zone is the switch, the same one for every device: with no zone nothing goes
     /// or comes. `turn` makes the zone or removes it. Returns whether iCloud has the zone.
     static func syncSprites(_ sprites: URL, zone: String, turn: Bool?) async throws -> Bool {
-        guard let database = try await database() else { throw NoAccount() }
+        guard let database = try await PlayersCloud.current.database() else { throw NoAccount() }
         if turn == false { try await forget(zone: zone) }
         if turn == true { _ = try await database.save(CKRecordZone(zoneName: zone)) }
         return try await sync(sprites, with: database, zone: zone, makesZone: false, isFile: GameInstall.isSprite) != nil

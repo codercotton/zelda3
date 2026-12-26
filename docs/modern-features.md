@@ -268,6 +268,18 @@ The checklist (Start):
 - **Places.** The Light World, the Dark World and each dungeon, with the secrets found out of all. A world counts its land and its caves and houses. A check shows when a place is complete. A on a place shows it on the map: a world whole, a dungeon at its door. The Dark World and its dungeons show once Link has reached the Dark World.
 - Up and down choose a row. A changes it. B or Start closes the checklist.
 
+### Fog of war
+
+Key: `FogOfWar = Off`, `Near`, `Normal` or `Far`. In the launcher: Settings → Advanced… → Modern, "Fog of war". It is off in every style, because it makes the game harder. Needs `NewRenderer = 1`. It works with the detailed maps and without them.
+
+- Outdoors, land that Link has not been near is dark and grey. You can still see its shape.
+- A circle around Link is clear: 5 tiles for Near, 7 for Normal and 10 for Far. Walls do not block it. The zoom does not change it.
+- Land that was clear once stays clear. Each save file has its own land, and each world too. The bird clears land only where it lands.
+- The dark hides enemies, people and items. It does not hide arrows, stones and other shots. The lock-on takes nothing in the dark.
+- The detailed map shows the same fog. Land that your map knew before you turned the fog on is clear.
+- Caves, houses, dungeons and the special places (the Master Sword's grove, Zora's Domain) have no fog.
+- The game keeps the land with each save, in `saves/modern-fog<n>.dat`. It syncs with the other saves.
+
 ### Fast travel
 
 Key: `FastTravel = 1`, with `DetailedMap = 1`. In the launcher: Settings → Advanced… → Modern, "Fast travel from the map".
@@ -320,6 +332,8 @@ L locks on to an enemy, as in Ocarina of Time.
 
 - **Hold** (the default): hold L. The lock lasts while L is down.
 - **Toggle:** press L to lock on, and press L again to end the lock.
+
+The on-screen L of a phone or tablet always toggles, because the thumb that holds L cannot steer too. L on a controller or a keyboard follows the setting.
 
 Both types work the same way while the lock is on:
 
@@ -405,7 +419,9 @@ On an iPhone Duo the game fills the screen, closed and open. The HUD in the corn
 
 Key: `ControllerVibration = 1`. In the launcher: Settings → Advanced… → Modern, "Controller vibration".
 
-The controller vibrates with what happens in the game. It needs a controller with vibration motors; on one without them, nothing changes. It works on the Mac, the iPad and the Apple TV. On the iPad and the Apple TV, Settings → Controller Buttons → Test Vibration plays a pulse.
+The controller vibrates with what happens in the game. It needs a controller with vibration motors; on one without them, nothing changes. It works on the Mac, the iPad, the iPhone and the Apple TV. With no controller connected, the iPhone itself vibrates. (An iPad has no motor.) In the app's settings, Settings → Controller Buttons → Test Vibration plays a pulse.
+
+On Windows, Linux and Android it works too. With no controller connected, an Android phone itself vibrates.
 
 - **A hit.** A strong pulse when Link loses health. More damage gives a stronger pulse.
 - **The sword, the bow and the boomerang.** A short tick with each sword swing. A shorter one, like the twang of the string, with each arrow that leaves the bow, and when Link catches the boomerang.
@@ -421,13 +437,16 @@ The secret detector gem's pulses near a secret need this key too. With it off, t
 
 ## Orchestral music
 
-Key: `EnableMSU`. In the launcher: Settings → "Orchestral music". On the iPad and the Apple TV: Settings → "Orchestral Music".
+Key: `EnableMSU`. In the launcher: Settings → "Orchestral music". On the iPhone, the iPad and the Apple TV: Settings → "Orchestral Music".
 
-Recorded tracks play in place of the game's own music. You need an MSU-1 music pack on your Mac; the game brings none. We use the [Master Orchestral Set by JUD6MENT](https://www.youtube.com/watch?v=Vd-RK6hgg_U); its page credits the artists. The same credit stands below the switch in the launcher and in the app.
+Recorded tracks play in place of the game's own music. The game brings none. Turn the switch on, and it downloads them (553 MB, over Wi-Fi). We use the [Master Orchestral Set by JUD6MENT](https://www.youtube.com/watch?v=Vd-RK6hgg_U); its page credits the artists. The same credit stands below the switch in the launcher and in the app.
 
-1. Put the pack's files in the game folder on the Mac: `msu/alttp_msu-1.pcm`, and so on.
-2. In the launcher, turn on "Orchestral music", then "Share with iPad and Apple TV". The tracks go to your own iCloud and use its storage. A pack can be over 400 MB.
-3. On the iPad or the Apple TV, turn on "Orchestral Music". The tracks download while you play. A track that is not there yet plays as the game's own music.
+- You can play while the tracks download. A new track starts when the music changes.
+- Turn the switch off to stop a download. On goes on from there.
+- You can use another MSU-1 music pack: "Choose a Zip…" takes its zip, on the Mac, the iPhone and the iPad. On the Mac you can also put its files in the game folder: `msu/alttp_msu-1.pcm`, and so on.
+- To use the Mac's pack on your other devices, turn on "Share with iPad and Apple TV" in the launcher. The tracks go to your own iCloud and use its storage. The switch on the other devices then gets them from there.
+
+On Windows, Linux and Android, "Orchestral Music" in the settings downloads the tracks by itself (553 MB; on Android over Wi-Fi only). You can play meanwhile. Off stops a download, and on goes on from there. For another pack, give its zip: on Android with "Add Tracks…", on Windows and Linux drop it on the settings screen.
 
 ## Character sprites
 
@@ -438,6 +457,20 @@ A `.zspr` file gives Link another look. You find many at snesrev.github.io/sprit
 1. In the launcher, choose "Add…" and the file.
 2. Turn on "Sync sprites with iCloud". Your sprites then go to your iPad and Apple TV through your own iCloud. The switch is one for all devices.
 3. On the iPad or the Apple TV, choose the sprite in "Link's Look". Each device keeps its own choice.
+
+## CRT filter
+
+Key: `CrtFilter = Off`, `Scanlines`, `Monitor` or `Television`, in `[Graphics]`. In the launcher: Settings → Advanced… → Graphics, "CRT filter". In the app: the gear, Graphics, "CRT filter". No style changes it.
+
+It shows the game as an old screen does:
+
+- **Scanlines.** Crisp pixels, with a dark line between the lines of the game.
+- **Monitor.** Soft pixels, dark lines, and fine red, green and blue stripes.
+- **Television.** The same with short stripes, a picture that bends outward, round corners and darker edges.
+
+It works the same on every device, with no shader file. The maps and the menus have the filter too, and their text stays readable. The picture gets a bit darker, so turn up the brightness of the screen when you like. When the screen has fewer than two pixels for a line of the game (a small window with a wide zoom), the dark lines go away.
+
+The filter draws with SDL, also when `OutputMethod` is OpenGL. With OpenGL and a `Shader` of your own, the shader comes first.
 
 ## Companion API
 
@@ -475,4 +508,4 @@ The JSON:
 | `dungeons` | For each dungeon: `name`, and `map`, `compass` and `big_key` (true or false). |
 | `secrets` | `found` and `total`, as in the detailed map. |
 
-The state comes from between two frames, so it is whole. A stream that can't keep up is closed; the browser's `EventSource` opens it again by itself. The API is not on Windows yet.
+The state comes from between two frames, so it is whole. A stream that can't keep up is closed; the browser's `EventSource` opens it again by itself.

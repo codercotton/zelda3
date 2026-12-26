@@ -33,6 +33,10 @@ struct SaveSyncTests {
         }
     }
 
+    @Test func theFogOfWarSyncs() {
+        #expect(SaveSync.isSave("modern-fog1.dat") && !SaveSync.isSave("modern-fog.dat"))
+    }
+
     @Test func copiesAFileToTheSideThatLacksIt() throws {
         defer { try? FileManager.default.removeItem(at: root) }
         try write("battery", to: saves, "sram.dat", age: 50)

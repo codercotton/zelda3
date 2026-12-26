@@ -244,6 +244,8 @@
     <ClCompile Include="src\extract_overworld.c" />
     <ClCompile Include="src\extract_text.c" />
     <ClCompile Include="src\fast_travel.c" />
+    <ClCompile Include="src\crt.c" />
+    <ClCompile Include="src\fog.c" />
     <ClCompile Include="src\horse.c" />
     <ClCompile Include="src\jump.c" />
     <ClCompile Include="src\lock_on.c" />

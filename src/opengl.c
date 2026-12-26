@@ -176,6 +176,10 @@ static bool OpenGLRenderer_Init(SDL_Window *window) {
 }
 
 static void OpenGLRenderer_Destroy() {
+  // Ours: with a settings screen the game can start again in place, with a new context.
+  SDL_GL_DeleteContext(SDL_GL_GetCurrentContext());
+  g_texture.width = 0;
+  g_glsl_shader = NULL;
 }
 
 static void OpenGLRenderer_BeginDraw(int width, int height, uint8 **pixels, int *pitch) {
@@ -208,7 +212,7 @@ static void OpenGLRenderer_EndDraw() {
   }
 
   int viewport_x = (drawable_width - viewport_width) >> 1;
-  int viewport_y = (viewport_height - viewport_height) >> 1;
+  int viewport_y = (drawable_height - viewport_height) >> 1;
 
   glBindTexture(GL_TEXTURE_2D, g_texture.gl_texture);
   if (g_draw_width == g_texture.width && g_draw_height == g_texture.height) {

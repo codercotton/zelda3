@@ -1,8 +1,11 @@
 // Modern mode: data of the modern features for each save slot (A7 in docs/modern-tracker.md).
 // It goes in saves/modern-slot<N>.dat, next to the game's own save file, so the 3-slot SRAM
 // format stays as it is. Nothing in it changes the game: it is for the map and the gem. The
-// exceptions are bird_points, which says where the bird flies in the Dark World, and the
-// horse's place.
+// exceptions are bird_points, which says where the bird flies in the Dark World, the horse's
+// place, and the fog of war, where the lock-on takes nothing.
+//
+// The fog of war (src/fog.c) has a file of its own, saves/modern-fog<N>.dat: a version of the
+// game from before it would not read a longer modern-slot file, and would write over it.
 #ifndef ZELDA3_MODERN_SLOT_H_
 #define ZELDA3_MODERN_SLOT_H_
 
@@ -10,6 +13,8 @@
 
 enum {
   kModernSlot_FogCells = 64,  // per side of a world: cells of 64 pixels
+  kModernSlot_FogCellSize = 16,  // the fog of war's cells: pixels, and cells per side of a world
+  kModernSlot_FogSide = 4096 / kModernSlot_FogCellSize,
   kModernSlot_TrailPoints = 512,
   kModernSlot_Pins = 64,
   kModernSlot_NoteChars = 24,  // bytes per pin note, with the 0 at the end
@@ -57,6 +62,11 @@ void ModernSlot_Update(void);
 uint32 ModernSlot_Generation(void);
 // The game wrote its save file: write ours too.
 void ModernSlot_Save(void);
+// The fog of war's cells, and those of |visited|: land that is clear. Only clear cells are new
+// in the file, so it can be written at any time.
+bool ModernSlot_FogClear(int world, int cx, int cy);
+void ModernSlot_MarkFog(int world, int cx, int cy);
+void ModernSlot_SaveFog(void);
 // The file select screen erased, copied or started a slot.
 void ModernSlot_Erase(int slot);
 void ModernSlot_Copy(int from, int to);

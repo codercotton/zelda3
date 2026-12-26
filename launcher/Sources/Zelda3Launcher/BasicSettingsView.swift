@@ -32,12 +32,13 @@ struct BasicSettingsView: View {
                         Text("Orchestral music")
                         Text(music.status(store))
                     }
+                    ChooseMusicZip()
                     Toggle(isOn: Binding(get: { music.isShared }, set: { music.share($0, from: store) })) {
                         Text("Share with iPad and Apple TV")
                         Text(music.shareStatus(store))
                     }
                     .disabled(!music.isShared && (store.musicMode == nil || store.musicFiles.all.isEmpty))
-                    Text(.init(CloudMusic.credit)).font(.callout).foregroundStyle(.secondary)
+                    Text(.init(CloudMusic.credit + " " + CloudMusic.source)).font(.callout).foregroundStyle(.secondary)
                 }
                 .task { music.update(store) }
                 Section("Character") {

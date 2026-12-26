@@ -62,6 +62,7 @@ void ppu_reset(Ppu* ppu) {
   ppu->objPosOn = false;
   ppu->outsideFill = NULL;
   ppu->outsideFront = NULL;
+  ppu->fogLine = NULL;
   ppu->sideArt = NULL;
   ppu->seamLayer = 0;
   ppu->seamSkySrc = 0;
@@ -262,6 +263,8 @@ static void PpuRunLine(Ppu *ppu, int line) {
   }
   if (ppu->irisOn)
     PpuIrisLine(ppu, line);
+  if (ppu->fogLine)
+    ppu->fogLine(line, ppu->fogDark);
   // evaluate sprites
   ClearBackdrop(&ppu->objBuffer);
   if (ppu->seamLayer != 0 || ppu->actorCount != 0)
@@ -1264,6 +1267,21 @@ static void PpuDrawBackgrounds(Ppu *ppu, int y, bool sub) {
   }
 }
 
+// Fog of war: the dark land is grey and dim. Black stays black, so a fade or an iris goes over it.
+static void PpuDrawFog(Ppu *ppu, uint32 *line) {
+  for (int x = -ppu->extraLeftCur; x < 256 + ppu->extraRightCur; x++) {
+    int dark = ppu->fogDark[x + kPpuExtraLeftRight];
+    if (dark == 0 || ((ppu->bgBuffers[0].data[x + kPpuExtraLeftRight] >> 8) & 0xf) == 2)
+      continue;
+    int r = line[x] >> 16 & 255, g = line[x] >> 8 & 255, b = line[x] & 255;
+    int grey = (r * 77 + g * 150 + b * 29) >> 8;
+    r += ((grey * 66 >> 8) - r) * dark / 255;
+    g += ((grey * 70 >> 8) - g) * dark / 255;
+    b += ((grey * 92 >> 8) - b) * dark / 255;
+    line[x] = r << 16 | g << 8 | b;
+  }
+}
+
 static NOINLINE void PpuDrawWholeLine(Ppu *ppu, uint y) {
   if (ppu->forcedBlank) {
     uint8 *dst = &ppu->renderBuffer[(int)(y - 1) * (int)ppu->renderPitch];
@@ -1376,6 +1394,9 @@ static NOINLINE void PpuDrawWholeLine(Ppu *ppu, uint y) {
       } while (dst++, ++i < right);
     }
   } while (cw_clip_math >>= 1, ++windex < cwin.nr);
+
+  if (ppu->fogLine)
+    PpuDrawFog(ppu, dst_org + PpuViewLeft(ppu));
 
   if (ppu->lineHasHud) {
     // Clear the hidden side space, but keep the HUD (BG3) pixels.
@@ -1819,6 +1840,7 @@ static bool PpuEvaluateOam(Ppu *ppu, int line) {
     // Seamless overworld: a sprite of another area uses that area's sprite data.
     uint8 seam_src = ppu->seamLayer != 0 ? ppu->seamObjSrc[index >> 1] : 0;
     const uint16 *seam_chr = seam_src ? ppu->seamSource[seam_src - 1]->objChr : NULL;
+    const uint8 *fog = ppu->fogLine && ppu->objFogged[index >> 1] ? ppu->fogDark : NULL;
     
     for (int col = 0; col < spriteSize; col += 8) {
       if (col + x > -8 - view_left && col + x < 256 + view_right) {
@@ -1844,7 +1866,7 @@ static bool PpuEvaluateOam(Ppu *ppu, int line) {
           uint32 bits = plane >> shift;
           int pixel = (bits >> 0) & 1 | (bits >> 7) & 2 | (bits >> 14) & 4 | (bits >> 21) & 8;
           // draw it in the buffer if there is a pixel here, and the buffer there is still empty
-          if (pixel != 0 && (dst[0] & 0xff) == 0) {
+          if (pixel != 0 && (dst[0] & 0xff) == 0 && !(fog && fog[dst - ppu->objBuffer.data] >= kPpuFogHides)) {
             dst[0] = z + pixel;
             if (seam_src)
               ppu->seamObjPixelSrc[dst - ppu->objBuffer.data] = seam_src;

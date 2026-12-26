@@ -13,6 +13,7 @@
 #include "audio.h"
 #include "assets.h"
 #include "modern.h"
+#include "modern_slot.h"
 #include "seamless.h"
 #include "load_gfx.h"
 ZeldaEnv g_zenv;
@@ -294,6 +295,7 @@ void ZeldaDrawPpuFrame(uint8 *pixel_buffer, size_t pitch, uint32 render_flags) {
     g_zenv.ppu->windowShift = 0;
   }
   ModernHud_ConfigurePpu();
+  Fog_ConfigurePpu();
   Horse_ConfigurePpu();
   TitleSides_ConfigurePpu();
 
@@ -998,7 +1000,7 @@ void SaveLoadSlot(int cmd, int which) {
     if (cmd != kSaveLoad_Save)
       StateRecorder_Load(&state_recorder, f, cmd == kSaveLoad_Replay);
     else
-      StateRecorder_Save(&state_recorder, f);
+      StateRecorder_Save(&state_recorder, f), ModernSlot_SaveFog();
 
     fclose(f);
   }

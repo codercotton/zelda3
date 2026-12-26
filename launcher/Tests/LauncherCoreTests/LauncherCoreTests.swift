@@ -105,6 +105,12 @@ struct IniDocumentTests {
 
 @Suite("Schema")
 struct SchemaTests {
+    @Test func noStyleChangesTheFogOfWar() {
+        let fog = SettingsSchema.setting(.features, "FogOfWar")
+        #expect(!SettingsSchema.isOn(fog, "Off") && SettingsSchema.isOn(fog, "Near"))
+        #expect(!Preset.managed.contains { $0.key == "FogOfWar" })
+    }
+
     @Test func everyShippedKeyIsInTheSchema() {
         var current = ""
         var missing: [String] = []

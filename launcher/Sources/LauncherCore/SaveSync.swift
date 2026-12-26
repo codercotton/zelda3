@@ -6,13 +6,13 @@ public enum SaveSync {
     /// The files the game writes in `saves`: the battery save, the save states (slot 0 is
     /// the autosave) and each save file's Modern data. Backups and `ref` are not part of it.
     public static func isSave(_ name: String) -> Bool {
-        name.wholeMatch(of: /sram\.dat|save\d+\.sav|modern-slot\d+\.dat/) != nil
+        name.wholeMatch(of: /sram\.dat|save\d+\.sav|modern-(slot|fog)\d+\.dat/) != nil
     }
 
     /// The app's saves folder in iCloud Drive. Nil when the app cannot use iCloud: the player
     /// is not signed in, or the build has no iCloud entitlement. The first call can take
     /// long, so never call it on the main thread.
-    public static func cloudFolder() -> URL? {
+    @Sendable static func cloudFolder() -> URL? {
         #if os(tvOS)
         nil  // An Apple TV has no iCloud Drive.
         #else
@@ -37,13 +37,14 @@ public enum SaveSync {
     /// The whole sync: with the folder in iCloud Drive, then with CloudKit, which is all that
     /// the Apple TV app has (`GameCloud.syncSaves`).
     @MainActor public static func runAll(saves: URL) async -> Report {
+        let folder = PlayersCloud.current.drive
         let task = Task { [last] in
             _ = await last?.value
             return await whole(drive: {
                 // Off the threads of Swift's tasks: iCloud can keep this waiting.
                 try await withCheckedThrowingContinuation { continuation in
                     DispatchQueue.global().async {
-                        continuation.resume(with: Result { try cloudFolder().map { try run(saves: saves, cloud: $0) } })
+                        continuation.resume(with: Result { try folder().map { try run(saves: saves, cloud: $0) } })
                     }
                 }
             }, cloudKit: { try await GameCloud.syncSaves(saves) })

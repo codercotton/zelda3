@@ -7,6 +7,7 @@ The Mac app and the iPad app keep the game's saves the same through iCloud Drive
 - `saves/sram.dat`: the game's own three save files.
 - `saves/save<n>.sav`: the save states. Slot 0 is the autosave.
 - `saves/modern-slot<n>.dat`: the Modern data of each save file.
+- `saves/modern-fog<n>.dat`: the land that the fog of war shows clear, for each save file. An app from before 2026-12-26 leaves this file alone.
 
 Backups (`sram.bak`, files with `backup` in the name), `saves/ref` and the settings do not sync.
 
@@ -146,6 +147,15 @@ Both `Info.plist` files have `NSUbiquitousContainers`, so the folder shows in iC
   - After `--cloud-forget`, an empty folder gets nothing, and B gives its 4 files again. The test's zone is removed at the end.
 - The launcher's own sync, with a scratch game folder (`--folder`) and no game: its `saves` got the 3 saves from iCloud Drive, and the zone `Saves` got them from there. A new folder then got the 3 files from the zone, byte-equal to the files in iCloud Drive.
 - The simulators have no iCloud account. The Apple TV simulator: the app prints `iCloud: not available` and the game shows. At the Home button the game saves slot 0, and the sync runs. The iPad simulator: the same line, and the game shows on the whole screen.
+
+## Checked: the saves in CloudKit after `CloudStore` (2026-12-25)
+
+The syncs now reach CloudKit through a small protocol (`CloudStore` in `PlayersCloud.swift`), so that a test can put a stand-in there. The team-signed Mac launcher synced random files of scratch folders with a real iCloud account, in a zone of the test's own:
+
+- An empty zone, a first sync, a second folder that gets the files byte-equal with their dates, a newer and a new file, the old file in `saves/replaced`, a newer date with the same content, and two folders that sync at the same moment (3 times): all as on 2026-12-16.
+- A sync with nothing to do takes 0.3 seconds.
+- The zone is removed. An empty folder then got nothing.
+- Not checked: a list with more than one page of records (`page`), and the music and the sprites, which use the same protocol.
 
 ## Checked: the first sync of a real Apple TV (2026-12-17)
 

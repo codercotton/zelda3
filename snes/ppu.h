@@ -38,6 +38,7 @@ enum {
   kPpuActors = 4,
   // Ppu.seamObjPixelSrc of an actor's pixel.
   kPpuActorSrc = 0xff,
+  kPpuFogHides = 192,
 };
 
 // An actor: a picture that draws among the sprites, with its own pixels and colors (the
@@ -157,6 +158,14 @@ struct Ppu {
   uint8_t seamPixelSrc[2][kPpuXPixels];
   uint8_t seamObjSrc[128];
   uint8_t seamObjPixelSrc[kPpuXPixels];
+  // Fog of war (a modern mode option, set by the game each frame): when not NULL, fogLine says
+  // how dark each pixel of a line is, 0 to 255, in fogDark (as objBuffer: x plus
+  // kPpuExtraLeftRight). BG3 (the HUD and text) stays as it is. Where the dark is
+  // kPpuFogHides or more, the OAM entries with objFogged set do not draw. It draws only with
+  // the new renderer. Not part of save states.
+  void (*fogLine)(int line, uint8_t *dark);
+  uint8_t fogDark[kPpuXPixels];
+  bool objFogged[128];
   // Actors (a modern mode option, set by the game each frame): the first actorCount of
   // actors draw in sprite colors of their own, actorCgram. An actor's pixel has the source
   // kPpuActorSrc in seamObjPixelSrc. lineHasActors is set when the line that draws has one.

@@ -31,25 +31,29 @@ final class AppModel {
     var advancedPane: AdvancedPane = .settings(.general)
 
     private static let folderKey = "gameFolder"
+    private let arguments: [String]
+    private let defaults: UserDefaults
 
-    init() {
+    /// A test gives its own arguments and defaults.
+    init(arguments: [String] = ProcessInfo.processInfo.arguments, defaults: UserDefaults = .standard) {
+        (self.arguments, self.defaults) = (arguments, defaults)
         runner.onFinish = { [weak self] in self?.refreshStatus() }
         openFirstGame()
         // `--setup-with-rom <path>`, for testing: runs setup with this ROM at start, with no clicks.
-        if let rom = Self.argument("--setup-with-rom"), install != nil {
+        if let rom = argument("--setup-with-rom"), install != nil {
             showSetup()
             setup?.select(URL(filePath: rom))
             runSetup()
         }
         // `--play`, for testing: starts the game at once, with no click.
-        if ProcessInfo.processInfo.arguments.contains("--play") {
+        if arguments.contains("--play") {
             Task { play() }
         }
     }
 
     private func openFirstGame() {
         // `--folder <path>` opens another game folder, for testing. It is not remembered.
-        if let path = Self.argument("--folder") {
+        if let path = argument("--folder") {
             let url = URL(filePath: path, directoryHint: .isDirectory)
             if GameInstall.isGameFolder(url) {
                 open(GameInstall(folder: url))
@@ -58,16 +62,15 @@ final class AppModel {
         }
         // `--data-folder <path>`, for testing: the one-app build keeps the game's files there,
         // not in ~/Library/Application Support/Zelda3.
-        let dataFolder = Self.argument("--data-folder").map { URL(filePath: $0, directoryHint: .isDirectory) }
+        let dataFolder = argument("--data-folder").map { URL(filePath: $0, directoryHint: .isDirectory) }
         let bundled = GameInstall.bundled(in: .main, folder: dataFolder ?? GameInstall.applicationSupportFolder)
-        let remembered = UserDefaults.standard.string(forKey: Self.folderKey)
+        let remembered = defaults.string(forKey: Self.folderKey)
         if let found = GameInstall.locate(from: Bundle.main.executableURL, remembered: remembered, bundled: bundled) {
             use(found)
         }
     }
 
-    private static func argument(_ flag: String) -> String? {
-        let arguments = ProcessInfo.processInfo.arguments
+    private func argument(_ flag: String) -> String? {
         guard let index = arguments.firstIndex(of: flag), index + 1 < arguments.count else { return nil }
         return arguments[index + 1]
     }
@@ -76,7 +79,7 @@ final class AppModel {
     /// the one-app build always finds its own game.
     func use(_ install: GameInstall) {
         if !install.isBundled {
-            UserDefaults.standard.set(install.folder.path(percentEncoded: false), forKey: Self.folderKey)
+            defaults.set(install.folder.path(percentEncoded: false), forKey: Self.folderKey)
         }
         open(install)
     }
@@ -88,10 +91,10 @@ final class AppModel {
             runner.note("Could not prepare \(install.folder.path(percentEncoded: false)): \(error.localizedDescription)")
         }
         self.install = install
-        if Self.syncs { runner.keepSynced(install) }
+        if syncs { runner.keepSynced(install) }
         syncSprites()
         store = SettingsStore(install: install)
-        setupDone = UserDefaults.standard.bool(forKey: Self.setupKey(install))
+        setupDone = defaults.bool(forKey: Self.setupKey(install))
         refreshStatus()
         if !setupDone { showSetup() }
     }
@@ -125,10 +128,10 @@ final class AppModel {
     }
 
     /// `--snapshot` only reads files.
-    private static let syncs = !ProcessInfo.processInfo.arguments.contains("--snapshot")
+    private var syncs: Bool { !arguments.contains("--snapshot") }
 
     private func syncSprites() {
-        if Self.syncs, let install { CloudSprites.shared.update(install) }
+        if syncs, let install { CloudSprites.shared.update(install) }
     }
 
     // MARK: Setup
@@ -148,7 +151,7 @@ final class AppModel {
         Task {
             guard await setup.run(runner: runner, store: store) else { return }
             setupDone = true
-            UserDefaults.standard.set(true, forKey: Self.setupKey(install))
+            defaults.set(true, forKey: Self.setupKey(install))
             refreshStatus()
             if sheet == .setup { sheet = nil }
         }

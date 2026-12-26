@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128">
+<linearGradient id="face" x2="0" y2="1"><stop stop-color="#ffe073"/><stop offset="1" stop-color="#edad33"/></linearGradient>
+<polygon fill="#fff2b3" points="64.00,12.84 35.23,62.66 40.93,59.37 64.00,19.41"/>
+<polygon fill="#eba833" points="64.00,12.84 92.77,62.66 87.07,59.37 64.00,19.41"/>
+<polygon fill="#a86b12" points="35.23,62.66 92.77,62.66 87.07,59.37 40.93,59.37"/>
+<polygon fill="url(#face)" points="64.00,19.41 87.07,59.37 40.93,59.37"/>
+<polygon fill="#fff2b3" points="33.00,66.53 4.23,116.35 9.93,113.07 33.00,73.11"/>
+<polygon fill="#eba833" points="33.00,66.53 61.77,116.35 56.07,113.07 33.00,73.11"/>
+<polygon fill="#a86b12" points="4.23,116.35 61.77,116.35 56.07,113.07 9.93,113.07"/>
+<polygon fill="url(#face)" points="33.00,73.11 56.07,113.07 9.93,113.07"/>
+<polygon fill="#fff2b3" points="95.00,66.53 66.23,116.35 71.93,113.07 95.00,73.11"/>
+<polygon fill="#eba833" points="95.00,66.53 123.77,116.35 118.07,113.07 95.00,73.11"/>
+<polygon fill="#a86b12" points="66.23,116.35 123.77,116.35 118.07,113.07 71.93,113.07"/>
+<polygon fill="url(#face)" points="95.00,73.11 118.07,113.07 71.93,113.07"/>
+</svg>

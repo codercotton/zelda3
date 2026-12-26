@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- GTK finds them by itself, because the path is the app's ID. Not every icon theme has the last two. -->
+<gresources>
+  <gresource prefix="/com/tenneytech/zelda3">
+    <file>style.css</file>
+    <file alias="icons/scalable/apps/com.tenneytech.zelda3.svg">../icon.svg</file>
+    <file alias="icons/scalable/actions/zelda3-reset-symbolic.svg">reset.svg</file>
+    <file alias="icons/scalable/actions/zelda3-pad-symbolic.svg">pad.svg</file>
+  </gresource>
+</gresources>

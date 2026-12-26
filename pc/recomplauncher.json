@@ -1,0 +1,1627 @@
+{
+  "$schema" : "https://recomplauncher.com/schema/recomplauncher.json",
+  "actions" : [
+    {
+      "help" : "Your saves, your settings and the looks for Link.",
+      "id" : "files",
+      "label" : "Open Game Files",
+      "open" : "game"
+    }
+  ],
+  "config" : [
+    {
+      "file" : [
+        {
+          "path" : "{data}/zelda3.user.ini"
+        }
+      ],
+      "format" : "ini"
+    }
+  ],
+  "folders" : {
+    "game" : [
+      {
+        "path" : "{data}"
+      }
+    ]
+  },
+  "format" : 1,
+  "inputs" : [
+    {
+      "dumps" : [
+        {
+          "crc32" : "777aac2f",
+          "name" : "USA",
+          "size" : 1048576
+        }
+      ],
+      "formats" : [
+        {
+          "extensions" : [
+            "sfc",
+            "smc"
+          ],
+          "type" : "file"
+        }
+      ],
+      "id" : "game",
+      "label" : "Your own ROM of The Legend of Zelda: A Link to the Past (USA), a .sfc or .smc file"
+    }
+  ],
+  "name" : "Zelda3",
+  "prepare" : {
+    "args" : [
+      "--prepare",
+      "{input:game}"
+    ],
+    "done" : [
+      "{data}/zelda3_assets.dat"
+    ],
+    "keeps_copy" : true,
+    "label" : "The game's graphics and sound, from your ROM",
+    "program" : [
+      "zelda3.exe",
+      "zelda3",
+      "Zelda3 Launcher.app"
+    ]
+  },
+  "repo" : "codercotton/zelda3",
+  "saves" : [
+    "{data}/saves"
+  ],
+  "settings" : [
+    {
+      "choices" : [
+        {
+          "label" : "Modern",
+          "set" : {
+            "Features/BreakPotsWithSword" : "1",
+            "Features/CancelBirdTravel" : "1",
+            "Features/CarryMoreRupees" : "1",
+            "Features/CollectItemsWithSword" : "1",
+            "Features/ControllerVibration" : "1",
+            "Features/DarkWorldBird" : "1",
+            "Features/DetailedMap" : "1",
+            "Features/DisableLowHealthBeep" : "1",
+            "Features/FastTravel" : "1",
+            "Features/GameChangingBugFixes" : "1",
+            "Features/Horse" : "1",
+            "Features/ItemBar" : "1",
+            "Features/ItemSwitchLR" : "1",
+            "Features/Jump" : "1",
+            "Features/JumpAttack" : "1",
+            "Features/LockOn" : "1",
+            "Features/MinimalHud" : "1",
+            "Features/MirrorToDarkworld" : "1",
+            "Features/MiscBugFixes" : "1",
+            "Features/ModernMenu" : "1",
+            "Features/MoreActiveBombs" : "1",
+            "Features/SeamlessOverworld" : "1",
+            "Features/SecretDetector" : "1",
+            "Features/SelectZoom" : "1",
+            "Features/ShowMaxItemsInYellow" : "1",
+            "Features/SkipIntroOnKeypress" : "1",
+            "Features/TurnWhileDashing" : "1",
+            "Features/WidescreenCamera" : "1",
+            "Features/WidescreenHud" : "1",
+            "Features/WideTitleScreen" : "1",
+            "Features/ZoomOut" : "150",
+            "General/Autosave" : "1",
+            "General/ExtendedAspectRatio" : "16:9",
+            "Graphics/EnhancedMode7" : "1",
+            "Graphics/NewRenderer" : "1",
+            "Graphics/NoSpriteLimits" : "1"
+          }
+        },
+        {
+          "label" : "Classic widescreen",
+          "set" : {
+            "Features/BreakPotsWithSword" : "0",
+            "Features/CancelBirdTravel" : "0",
+            "Features/CarryMoreRupees" : "0",
+            "Features/CollectItemsWithSword" : "0",
+            "Features/ControllerVibration" : "0",
+            "Features/DarkWorldBird" : "0",
+            "Features/DetailedMap" : "1",
+            "Features/DisableLowHealthBeep" : "0",
+            "Features/FastTravel" : "0",
+            "Features/GameChangingBugFixes" : "0",
+            "Features/Horse" : "0",
+            "Features/ItemBar" : "0",
+            "Features/ItemSwitchLR" : "0",
+            "Features/Jump" : "0",
+            "Features/JumpAttack" : "0",
+            "Features/LockOn" : "0",
+            "Features/MinimalHud" : "0",
+            "Features/MirrorToDarkworld" : "0",
+            "Features/MiscBugFixes" : "0",
+            "Features/ModernMenu" : "0",
+            "Features/MoreActiveBombs" : "0",
+            "Features/SeamlessOverworld" : "0",
+            "Features/SecretDetector" : "0",
+            "Features/SelectZoom" : "0",
+            "Features/ShowMaxItemsInYellow" : "0",
+            "Features/SkipIntroOnKeypress" : "0",
+            "Features/TurnWhileDashing" : "0",
+            "Features/WidescreenCamera" : "1",
+            "Features/WidescreenHud" : "0",
+            "Features/WideTitleScreen" : "1",
+            "Features/ZoomOut" : "100",
+            "General/Autosave" : "1",
+            "General/ExtendedAspectRatio" : "16:9",
+            "Graphics/EnhancedMode7" : "1",
+            "Graphics/NewRenderer" : "1",
+            "Graphics/NoSpriteLimits" : "1"
+          }
+        },
+        {
+          "label" : "Classic",
+          "set" : {
+            "Features/BreakPotsWithSword" : "0",
+            "Features/CancelBirdTravel" : "0",
+            "Features/CarryMoreRupees" : "0",
+            "Features/CollectItemsWithSword" : "0",
+            "Features/ControllerVibration" : "0",
+            "Features/DarkWorldBird" : "0",
+            "Features/DetailedMap" : "0",
+            "Features/DisableLowHealthBeep" : "0",
+            "Features/FastTravel" : "0",
+            "Features/GameChangingBugFixes" : "0",
+            "Features/Horse" : "0",
+            "Features/ItemBar" : "0",
+            "Features/ItemSwitchLR" : "0",
+            "Features/Jump" : "0",
+            "Features/JumpAttack" : "0",
+            "Features/LockOn" : "0",
+            "Features/MinimalHud" : "0",
+            "Features/MirrorToDarkworld" : "0",
+            "Features/MiscBugFixes" : "0",
+            "Features/ModernMenu" : "0",
+            "Features/MoreActiveBombs" : "0",
+            "Features/SeamlessOverworld" : "0",
+            "Features/SecretDetector" : "0",
+            "Features/SelectZoom" : "0",
+            "Features/ShowMaxItemsInYellow" : "0",
+            "Features/SkipIntroOnKeypress" : "0",
+            "Features/TurnWhileDashing" : "0",
+            "Features/WidescreenCamera" : "0",
+            "Features/WidescreenHud" : "0",
+            "Features/WideTitleScreen" : "0",
+            "Features/ZoomOut" : "100",
+            "General/Autosave" : "0",
+            "General/ExtendedAspectRatio" : "4:3",
+            "Graphics/EnhancedMode7" : "0",
+            "Graphics/NewRenderer" : "1",
+            "Graphics/NoSpriteLimits" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+
+      },
+      "help" : "Modern: Every option on: widescreen, zoom out, the seamless overworld, the detailed maps, the modern menu, the item bar, lock-on, the jump and the bug fixes. Classic widescreen: The original game in widescreen, with the wide title screen, the sharp world map and the detailed maps. Sprites do not flicker. Nothing else changes. Classic: The original game as on the SNES: 4:3, with sprite flicker and no changes to how it plays.",
+      "id" : "Style",
+      "label" : "Style"
+    },
+    {
+      "choices" : [
+        {
+          "label" : "4:3",
+          "set" : {
+            "General/ExtendedAspectRatio" : "4:3"
+          }
+        },
+        {
+          "label" : "16:9",
+          "set" : {
+            "General/ExtendedAspectRatio" : "16:9"
+          }
+        },
+        {
+          "label" : "16:10",
+          "set" : {
+            "General/ExtendedAspectRatio" : "16:10"
+          }
+        },
+        {
+          "label" : "18:9",
+          "set" : {
+            "General/ExtendedAspectRatio" : "18:9"
+          }
+        }
+      ],
+      "defaults" : {
+        "General/ExtendedAspectRatio" : ""
+      },
+      "help" : "Widescreen shows more of the world to the left and right.",
+      "id" : "General.ExtendedAspectRatio",
+      "label" : "Aspect ratio"
+    },
+    {
+      "choices" : [
+        {
+          "label" : "Windowed",
+          "set" : {
+            "Graphics/Fullscreen" : "0"
+          }
+        },
+        {
+          "label" : "Desktop full screen",
+          "set" : {
+            "Graphics/Fullscreen" : "1"
+          }
+        },
+        {
+          "label" : "Full screen (change display mode)",
+          "set" : {
+            "Graphics/Fullscreen" : "2"
+          }
+        }
+      ],
+      "defaults" : {
+        "Graphics/Fullscreen" : ""
+      },
+      "help" : "Alt+Return switches while you play.",
+      "id" : "Graphics.Fullscreen",
+      "label" : "Full screen"
+    },
+    {
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Sound/EnableAudio" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Sound/EnableAudio" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Sound/EnableAudio" : "0"
+      },
+      "id" : "Sound.EnableAudio",
+      "label" : "Sound"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/WidescreenCamera" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/WidescreenCamera" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/WidescreenCamera" : "0"
+      },
+      "group" : "Screen",
+      "help" : "Widescreen only. In the overworld, the camera stays far enough from the area edge that the sides of the screen never turn black.",
+      "id" : "Features.WidescreenCamera",
+      "label" : "Widescreen camera"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/WidescreenHud" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/WidescreenHud" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/WidescreenHud" : "0"
+      },
+      "group" : "Screen",
+      "help" : "Widescreen only. The magic meter, item box and counters go to the top left corner, the hearts to the top right.",
+      "id" : "Features.WidescreenHud",
+      "label" : "HUD in the corners"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/MinimalHud" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/MinimalHud" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/MinimalHud" : "0"
+      },
+      "group" : "Screen",
+      "help" : "The HUD slides out of view while nothing on it changes. It comes back when the hearts, magic, rupees, bombs, arrows, keys or the item change, while health is low, and in menus. Works with the HUD in the corners. Needs the optimized renderer.",
+      "id" : "Features.MinimalHud",
+      "label" : "Minimal HUD",
+      "when" : {
+        "Graphics/NewRenderer" : "1"
+      }
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/SeamlessOverworld" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/SeamlessOverworld" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/SeamlessOverworld" : "0"
+      },
+      "group" : "Screen",
+      "help" : "Walk from one overworld area into the next without the edge scroll, where the two areas fit together. The next area shows at the screen edge. Needs the optimized renderer.",
+      "id" : "Features.SeamlessOverworld",
+      "label" : "Seamless overworld",
+      "when" : {
+        "Graphics/NewRenderer" : "1"
+      }
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/ZoomOut" : "100"
+          }
+        },
+        {
+          "label" : "125%",
+          "set" : {
+            "Features/ZoomOut" : "125"
+          }
+        },
+        {
+          "label" : "150%",
+          "set" : {
+            "Features/ZoomOut" : "150"
+          }
+        },
+        {
+          "label" : "175%",
+          "set" : {
+            "Features/ZoomOut" : "175"
+          }
+        },
+        {
+          "label" : "200%",
+          "set" : {
+            "Features/ZoomOut" : "200"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/ZoomOut" : "100"
+      },
+      "group" : "Screen",
+      "help" : "The screen shows more of the world with smaller pixels, outdoors and indoors. In a dungeon you also see the rooms around you that you have been in, and the view follows you into them. While you play, Ctrl+= and Ctrl+- change it and Ctrl+0 goes back to this setting. Needs the seamless overworld.",
+      "id" : "Features.ZoomOut",
+      "label" : "Zoom out",
+      "when" : {
+        "Features/SeamlessOverworld" : "1"
+      }
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/SelectZoom" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/SelectZoom" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/SelectZoom" : "0"
+      },
+      "group" : "Screen",
+      "help" : "While you play, hold Select and press L to zoom out or R to zoom in, as Ctrl+- and Ctrl+= do. On a detailed map it zooms the map. With this on, Select alone acts when you let it go. Needs the seamless overworld.",
+      "id" : "Features.SelectZoom",
+      "label" : "Zoom with Select + L or R",
+      "when" : {
+        "Features/SeamlessOverworld" : "1"
+      }
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/WideTitleScreen" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/WideTitleScreen" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/WideTitleScreen" : "0"
+      },
+      "group" : "Screen",
+      "help" : "Widescreen only. The title screen's picture goes on to both edges of the screen, with new art in the style of the picture, in place of black sides. The bars above and below the picture stay. Needs the optimized renderer.",
+      "id" : "Features.WideTitleScreen",
+      "label" : "Wide title screen",
+      "when" : {
+        "Graphics/NewRenderer" : "1"
+      }
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/ItemBar" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/ItemBar" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/ItemBar" : "0"
+      },
+      "group" : "Items and combat",
+      "help" : "Hold R for a row of item tiles. The game pauses. Left and right pick an item. Release R to equip it on Y. B closes the bar. With L and R switching on, a quick tap of R still cycles items, and X or L in the bar gives that button the item.",
+      "id" : "Features.ItemBar",
+      "label" : "Item bar (hold R)"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/ModernMenu" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/ModernMenu" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/ModernMenu" : "0"
+      },
+      "group" : "Items and combat",
+      "help" : "Start opens a sharp item menu on the whole screen, in the style of the detailed maps. It is there at once, with no slide from the top. The d-pad chooses the item, A the bottle, and Start closes it. It also shows the equipment, the pendants or crystals, the pieces of heart and the dungeon's map, compass and big key. The screen where you choose, copy, erase and name a file is modern too: each file shows its items, the next step of the quest, the play time and more.",
+      "id" : "Features.ModernMenu",
+      "label" : "Modern menus"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/LockOn" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/LockOn" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/LockOn" : "0"
+      },
+      "group" : "Items and combat",
+      "help" : "L locks on to the nearest enemy in front of Link within 12 tiles, as in Ocarina of Time. Link keeps facing it while he moves, so he circles it and backs away from it, and his sword swings at it. Gold corners mark the enemy. The lock also ends when the enemy dies or gets too far away. For another enemy, end the lock, turn to it and press L again. L then no longer uses an item.",
+      "id" : "Features.LockOn",
+      "label" : "Lock-on"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "Hold",
+          "set" : {
+            "Features/LockOnToggle" : "0"
+          }
+        },
+        {
+          "label" : "Toggle",
+          "set" : {
+            "Features/LockOnToggle" : "1"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/LockOnToggle" : "0"
+      },
+      "group" : "Items and combat",
+      "help" : "Hold: the lock-on lasts while you hold L. Toggle: a press of L locks on, and the next press ends the lock. The on-screen L of a phone or tablet always toggles.",
+      "id" : "Features.LockOnToggle",
+      "label" : "Targeting type",
+      "when" : {
+        "Features/LockOn" : "1"
+      }
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/Jump" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/Jump" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/Jump" : "0"
+      },
+      "group" : "Items and combat",
+      "help" : "A short hop with A, when nothing in front of Link takes A (to talk, read, lift, pull or open). Link hops over enemies and low things, not over pits, water or ledges. With the Pegasus Boots, A hops at once too: hold A through the hop, and Link dashes when he lands.",
+      "id" : "Features.Jump",
+      "label" : "Jump"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/JumpAttack" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/JumpAttack" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/JumpAttack" : "0"
+      },
+      "group" : "Items and combat",
+      "help" : "With the jump: press B in the air to swing the sword. Link keeps moving, and the swing's hits do double damage while he is in the air.",
+      "id" : "Features.JumpAttack",
+      "label" : "Jump attack",
+      "when" : {
+        "Features/Jump" : "1"
+      }
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/Horse" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/Horse" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/Horse" : "0"
+      },
+      "group" : "Items and combat",
+      "help" : "A white horse for the overworld. Link has her once he has the Master Sword. Outdoors the item bar then gets a last tile that calls her: she comes and follows Link. Face her and press A to get on: Link rides faster than he walks, and he can use his sword. Press A again to get off; she waits there. She does not go indoors, and Link gets off by himself at a door, a ledge or deep water.",
+      "id" : "Features.Horse",
+      "label" : "The horse Rhiannon",
+      "when" : {
+        "Features/ItemBar" : "1",
+        "Graphics/NewRenderer" : "1"
+      }
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/ControllerVibration" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/ControllerVibration" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/ControllerVibration" : "0"
+      },
+      "group" : "Items and combat",
+      "help" : "The controller vibrates with the game: when Link is hit, a short tick with each sword swing, arrow, caught boomerang and landed jump, and a heavy thud at a hammer blow, an explosion, a boulder that lands near him and a shutter door that closes. It also vibrates while the screen shakes. Needs a controller with vibration motors, or an iPhone: with no controller connected, the iPhone itself vibrates.",
+      "id" : "Features.ControllerVibration",
+      "label" : "Controller vibration"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/DetailedMap" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/DetailedMap" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/DetailedMap" : "0"
+      },
+      "group" : "Maps and secrets",
+      "help" : "X outdoors opens a sharp, zoomable map of the real overworld in place of the mode 7 map. It shows where Link has been, his trail, your own pins with notes and the secrets you found, with how many are left in each area. Start opens a checklist of places. X in a dungeon opens a sharp dungeon map in the classic style: one floor fills the screen with the rooms' real shapes and contents (blocks, pots, torches), the secrets found and how many are left on each floor. L and R zoom in on it.",
+      "id" : "Features.DetailedMap",
+      "label" : "Detailed maps"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/MapAllSecrets" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/MapAllSecrets" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/MapAllSecrets" : "0"
+      },
+      "group" : "Maps and secrets",
+      "help" : "With the detailed maps: both maps also show the secrets you have not found yet, in grey. A spoiler for completionists.",
+      "id" : "Features.MapAllSecrets",
+      "label" : "Show all secrets on the map",
+      "when" : {
+        "Features/DetailedMap" : "1"
+      }
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/FogOfWar" : "Off"
+          }
+        },
+        {
+          "label" : "Near, 5 tiles",
+          "set" : {
+            "Features/FogOfWar" : "Near"
+          }
+        },
+        {
+          "label" : "Normal, 7 tiles",
+          "set" : {
+            "Features/FogOfWar" : "Normal"
+          }
+        },
+        {
+          "label" : "Far, 10 tiles",
+          "set" : {
+            "Features/FogOfWar" : "Far"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/FogOfWar" : "Off"
+      },
+      "group" : "Maps and secrets",
+      "help" : "Outdoors, land that Link has not been near is dark and grey. A circle around him is clear, and land that was clear once stays clear, in each save file. The dark hides enemies, but not their shots, and the lock-on takes nothing there. The detailed map shows the same fog. Needs the optimized renderer.",
+      "id" : "Features.FogOfWar",
+      "label" : "Fog of war",
+      "when" : {
+        "Graphics/NewRenderer" : "1"
+      }
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/FastTravel" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/FastTravel" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/FastTravel" : "0"
+      },
+      "group" : "Maps and secrets",
+      "help" : "With the detailed maps: once the flute calls the bird, the world map shows the bird's eight drop points. Put the cross on one and press A, and the bird takes Link there.",
+      "id" : "Features.FastTravel",
+      "label" : "Fast travel from the map",
+      "when" : {
+        "Features/DetailedMap" : "1"
+      }
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/DarkWorldBird" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/DarkWorldBird" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/DarkWorldBird" : "0"
+      },
+      "group" : "Maps and secrets",
+      "help" : "The flute calls the bird in the Dark World too; the original game has no bird there. Its map shows the Dark World, and the bird flies to the same eight places of that world. A place opens once Link has been near it on foot. With fast travel, the Dark World map shows the places, grey until they open.",
+      "id" : "Features.DarkWorldBird",
+      "label" : "The bird in the Dark World"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/SecretDetector" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/SecretDetector" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/SecretDetector" : "0"
+      },
+      "group" : "Maps and secrets",
+      "help" : "Once Link has the Master Sword, a gem by the magic meter pulses near secrets you have not found: heart pieces, unopened chests, hidden caves and holes, keys under pots. It pulses faster and ticks as you get closer. With Controller vibration on, it also rumbles the gamepad.",
+      "id" : "Features.SecretDetector",
+      "label" : "Secret detector gem"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/CompanionApi" : "0"
+          }
+        },
+        {
+          "label" : "On, port 48151",
+          "set" : {
+            "Features/CompanionApi" : "48151"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/CompanionApi" : "0"
+      },
+      "group" : "Companion app",
+      "help" : "A local web API for companion apps, such as a live map in a browser: where Link is, his items and the progress. It serves only this computer and only reads the game. While the game runs, open http://127.0.0.1:48151/ for a small live page.",
+      "id" : "Features.CompanionApi",
+      "label" : "Companion API"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "General/Autosave" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "General/Autosave" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "General/Autosave" : "0"
+      },
+      "group" : "Saving",
+      "help" : "Save the game state when you quit, and load it again at the next start.",
+      "id" : "General.Autosave",
+      "label" : "Autosave"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "General/DisplayPerfInTitle" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "General/DisplayPerfInTitle" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "General/DisplayPerfInTitle" : "0"
+      },
+      "group" : "Performance",
+      "help" : "Shows frame timing in the game window's title.",
+      "id" : "General.DisplayPerfInTitle",
+      "label" : "Show performance in title bar"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "General/DisableFrameDelay" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "General/DisableFrameDelay" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "General/DisableFrameDelay" : "0"
+      },
+      "group" : "Performance",
+      "help" : "On a display of exactly 60 Hz, the display sets the pace. On a faster one, the game still waits, so it keeps its normal speed.",
+      "id" : "General.DisableFrameDelay",
+      "label" : "Disable frame delay"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Graphics/IgnoreAspectRatio" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Graphics/IgnoreAspectRatio" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Graphics/IgnoreAspectRatio" : "0"
+      },
+      "group" : "Window",
+      "help" : "Does not keep the aspect ratio.",
+      "id" : "Graphics.IgnoreAspectRatio",
+      "label" : "Stretch to fill the window"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "SDL",
+          "set" : {
+            "Graphics/OutputMethod" : "SDL"
+          }
+        },
+        {
+          "label" : "SDL software",
+          "set" : {
+            "Graphics/OutputMethod" : "SDL-Software"
+          }
+        },
+        {
+          "label" : "OpenGL",
+          "set" : {
+            "Graphics/OutputMethod" : "OpenGL"
+          }
+        },
+        {
+          "label" : "OpenGL ES",
+          "set" : {
+            "Graphics/OutputMethod" : "OpenGL ES"
+          }
+        }
+      ],
+      "defaults" : {
+        "Graphics/OutputMethod" : ""
+      },
+      "group" : "Rendering",
+      "help" : "Shaders need OpenGL.",
+      "id" : "Graphics.OutputMethod",
+      "label" : "Output method"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Graphics/LinearFiltering" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Graphics/LinearFiltering" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Graphics/LinearFiltering" : "0"
+      },
+      "group" : "Rendering",
+      "help" : "Smooths pixels. Works with SDL and OpenGL.",
+      "id" : "Graphics.LinearFiltering",
+      "label" : "Linear filtering"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Graphics/NewRenderer" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Graphics/NewRenderer" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Graphics/NewRenderer" : "0"
+      },
+      "group" : "Rendering",
+      "help" : "A faster SNES picture unit. It can have more bugs.",
+      "id" : "Graphics.NewRenderer",
+      "label" : "Optimized PPU renderer"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Graphics/EnhancedMode7" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Graphics/EnhancedMode7" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Graphics/EnhancedMode7" : "0"
+      },
+      "group" : "Picture",
+      "help" : "Draws the world map (Mode 7) at a higher resolution. Needs the optimized renderer.",
+      "id" : "Graphics.EnhancedMode7",
+      "label" : "Enhanced world map"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "Off",
+          "set" : {
+            "Graphics/CrtFilter" : "Off"
+          }
+        },
+        {
+          "label" : "Scanlines",
+          "set" : {
+            "Graphics/CrtFilter" : "Scanlines"
+          }
+        },
+        {
+          "label" : "Monitor",
+          "set" : {
+            "Graphics/CrtFilter" : "Monitor"
+          }
+        },
+        {
+          "label" : "Television",
+          "set" : {
+            "Graphics/CrtFilter" : "Television"
+          }
+        }
+      ],
+      "defaults" : {
+        "Graphics/CrtFilter" : "Off"
+      },
+      "group" : "Picture",
+      "help" : "Shows the game as an old screen does. Scanlines: crisp pixels with a dark line between the lines of the game. Monitor: also soft pixels and fine red, green and blue stripes. Television: also a bent picture with round, darker corners. The picture gets a bit darker.",
+      "id" : "Graphics.CrtFilter",
+      "label" : "CRT filter"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Graphics/NoSpriteLimits" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Graphics/NoSpriteLimits" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Graphics/NoSpriteLimits" : "0"
+      },
+      "group" : "Picture",
+      "help" : "Removes the SNES limit of sprites per line, so sprites do not flicker or vanish.",
+      "id" : "Graphics.NoSpriteLimits",
+      "label" : "No sprite flicker"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Graphics/DimFlashes" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Graphics/DimFlashes" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Graphics/DimFlashes" : "0"
+      },
+      "group" : "Picture",
+      "help" : "Softens flashing effects, like the Virtual Console releases.",
+      "id" : "Graphics.DimFlashes",
+      "label" : "Dim flashes"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "48000 Hz",
+          "set" : {
+            "Sound/AudioFreq" : "48000"
+          }
+        },
+        {
+          "label" : "44100 Hz",
+          "set" : {
+            "Sound/AudioFreq" : "44100"
+          }
+        },
+        {
+          "label" : "32000 Hz",
+          "set" : {
+            "Sound/AudioFreq" : "32000"
+          }
+        },
+        {
+          "label" : "22050 Hz",
+          "set" : {
+            "Sound/AudioFreq" : "22050"
+          }
+        },
+        {
+          "label" : "11025 Hz",
+          "set" : {
+            "Sound/AudioFreq" : "11025"
+          }
+        }
+      ],
+      "defaults" : {
+        "Sound/AudioFreq" : ""
+      },
+      "group" : "Output",
+      "help" : "PCM MSU needs 44100 Hz. OPUZ MSU needs 48000 Hz.",
+      "id" : "Sound.AudioFreq",
+      "label" : "Sample rate"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "Stereo",
+          "set" : {
+            "Sound/AudioChannels" : "2"
+          }
+        },
+        {
+          "label" : "Mono",
+          "set" : {
+            "Sound/AudioChannels" : "1"
+          }
+        }
+      ],
+      "defaults" : {
+        "Sound/AudioChannels" : ""
+      },
+      "group" : "Output",
+      "id" : "Sound.AudioChannels",
+      "label" : "Channels"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "256 samples",
+          "set" : {
+            "Sound/AudioSamples" : "256"
+          }
+        },
+        {
+          "label" : "512 samples",
+          "set" : {
+            "Sound/AudioSamples" : "512"
+          }
+        },
+        {
+          "label" : "1024 samples",
+          "set" : {
+            "Sound/AudioSamples" : "1024"
+          }
+        },
+        {
+          "label" : "2048 samples",
+          "set" : {
+            "Sound/AudioSamples" : "2048"
+          }
+        },
+        {
+          "label" : "4096 samples",
+          "set" : {
+            "Sound/AudioSamples" : "4096"
+          }
+        }
+      ],
+      "defaults" : {
+        "Sound/AudioSamples" : ""
+      },
+      "group" : "Output",
+      "help" : "Larger buffers add delay. Try 1024 if the sound crackles.",
+      "id" : "Sound.AudioSamples",
+      "label" : "Buffer size"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/ItemSwitchLR" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/ItemSwitchLR" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/ItemSwitchLR" : "0"
+      },
+      "group" : "Items",
+      "help" : "Also reorders items with Y + direction. In the item screen, hold X, L or R to give that button an item. If X gets an item, Select opens the map.",
+      "id" : "Features.ItemSwitchLR",
+      "label" : "Switch items with L and R"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/ItemSwitchLRLimit" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/ItemSwitchLRLimit" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/ItemSwitchLRLimit" : "0"
+      },
+      "group" : "Items",
+      "help" : "Limits L and R item switching to the first four items.",
+      "id" : "Features.ItemSwitchLRLimit",
+      "label" : "Cycle only the first 4 items"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/ShowMaxItemsInYellow" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/ShowMaxItemsInYellow" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/ShowMaxItemsInYellow" : "0"
+      },
+      "group" : "Items",
+      "help" : "Shows full rupees, bombs and arrows in orange or yellow.",
+      "id" : "Features.ShowMaxItemsInYellow",
+      "label" : "Show full counts in yellow"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/MoreActiveBombs" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/MoreActiveBombs" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/MoreActiveBombs" : "0"
+      },
+      "group" : "Items",
+      "help" : "Allows four active bombs instead of two.",
+      "id" : "Features.MoreActiveBombs",
+      "label" : "Four bombs at once"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/CarryMoreRupees" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/CarryMoreRupees" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/CarryMoreRupees" : "0"
+      },
+      "group" : "Items",
+      "help" : "Raises the wallet limit from 999.",
+      "id" : "Features.CarryMoreRupees",
+      "label" : "Carry 9999 rupees"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/TurnWhileDashing" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/TurnWhileDashing" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/TurnWhileDashing" : "0"
+      },
+      "group" : "Movement",
+      "id" : "Features.TurnWhileDashing",
+      "label" : "Turn while dashing"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/MirrorToDarkworld" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/MirrorToDarkworld" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/MirrorToDarkworld" : "0"
+      },
+      "group" : "Movement",
+      "id" : "Features.MirrorToDarkworld",
+      "label" : "Mirror warps to the Dark World"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/CancelBirdTravel" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/CancelBirdTravel" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/CancelBirdTravel" : "0"
+      },
+      "group" : "Movement",
+      "id" : "Features.CancelBirdTravel",
+      "label" : "Cancel bird travel with X"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/CollectItemsWithSword" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/CollectItemsWithSword" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/CollectItemsWithSword" : "0"
+      },
+      "group" : "Sword",
+      "help" : "Pick up hearts and other drops by hitting them.",
+      "id" : "Features.CollectItemsWithSword",
+      "label" : "Collect items with the sword"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/BreakPotsWithSword" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/BreakPotsWithSword" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/BreakPotsWithSword" : "0"
+      },
+      "group" : "Sword",
+      "help" : "Works with the level 2 to 4 swords.",
+      "id" : "Features.BreakPotsWithSword",
+      "label" : "Break pots with the sword"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/DisableLowHealthBeep" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/DisableLowHealthBeep" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/DisableLowHealthBeep" : "0"
+      },
+      "group" : "Comfort",
+      "id" : "Features.DisableLowHealthBeep",
+      "label" : "No low health beep"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/SkipIntroOnKeypress" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/SkipIntroOnKeypress" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/SkipIntroOnKeypress" : "0"
+      },
+      "group" : "Comfort",
+      "id" : "Features.SkipIntroOnKeypress",
+      "label" : "Skip the intro with a key press"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/MiscBugFixes" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/MiscBugFixes" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/MiscBugFixes" : "0"
+      },
+      "group" : "Bug fixes",
+      "help" : "Fixes bugs from the original game.",
+      "id" : "Features.MiscBugFixes",
+      "label" : "Fix minor bugs"
+    },
+    {
+      "advanced" : true,
+      "choices" : [
+        {
+          "label" : "On",
+          "set" : {
+            "Features/GameChangingBugFixes" : "1"
+          }
+        },
+        {
+          "label" : "Off",
+          "set" : {
+            "Features/GameChangingBugFixes" : "0"
+          }
+        }
+      ],
+      "defaults" : {
+        "Features/GameChangingBugFixes" : "0"
+      },
+      "group" : "Bug fixes",
+      "help" : "Fixes more bugs. These change how the game plays.",
+      "id" : "Features.GameChangingBugFixes",
+      "label" : "Fix bugs that change gameplay"
+    }
+  ],
+  "start" : {
+    "opens" : "game",
+    "program" : [
+      "zelda3.exe",
+      "zelda3",
+      "Zelda3 Launcher.app"
+    ]
+  },
+  "system" : {
+    "linux" : {
+      "glibc" : "2.35"
+    },
+    "macos" : {
+      "version" : "15"
+    },
+    "windows" : {
+      "version" : "10"
+    }
+  }
+}

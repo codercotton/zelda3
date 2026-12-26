@@ -31,13 +31,19 @@ final class GameRunner {
     /// The game folder whose saves stay in sync with iCloud while the launcher is open.
     @ObservationIgnored private var synced: GameInstall?
     /// iCloud keeps its folder current on this Mac only while this watches it.
-    @ObservationIgnored private var cloudWatch: NSMetadataQuery?
+    @ObservationIgnored private(set) var cloudWatch: NSMetadataQuery?
     /// True while a sync for news of the iCloud folder waits or runs, and true when more news
     /// came in that time: the sync that runs can be past the file the news is about.
     @ObservationIgnored private var newsSync = false
     @ObservationIgnored private var newsAgain = false
 
     private static let outputLimit = 200_000
+    /// How long the game waits for iCloud, in seconds.
+    @ObservationIgnored var syncLimit = 30.0
+    /// Where the commands look for their tools. Apps start with a short PATH, and make needs
+    /// Homebrew's sdl2-config.
+    @ObservationIgnored var path = "/opt/homebrew/bin:/usr/local/bin:"
+        + (ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin")
 
     /// Runs the game from the game folder, so the game finds its ini, assets and saves.
     /// First it gets the newer saves from iCloud: a game that starts with an old save puts that
@@ -86,7 +92,7 @@ final class GameRunner {
     }
 
     /// Syncs the saves with iCloud (`SaveSync.runAll`: the app's folder in iCloud Drive, and
-    /// CloudKit for the Apple TV). It waits at most 30 seconds for the end: iCloud can need 10
+    /// CloudKit for the Apple TV). It waits at most `syncLimit` for the end: iCloud can need 10
     /// seconds to bring a save to this Mac, and a hung iCloud must not stop the game for good.
     /// `log` adds the result to the output; a sync that brought a save always adds it.
     private func syncSaves(_ install: GameInstall, log: Bool) async {
@@ -97,7 +103,7 @@ final class GameRunner {
                 if resumed.withLock({ was in defer { was = true }; return !was }) { continuation.resume(returning: report) }
             }
             Task { resume(await SaveSync.runAll(saves: saves)) }
-            DispatchQueue.global().asyncAfter(deadline: .now() + 30) { resume(nil) }
+            DispatchQueue.global().asyncAfter(deadline: .now() + syncLimit) { resume(nil) }
         }
         syncFailed = report?.available != true || report?.problem != nil
         syncNote = switch report {
@@ -160,10 +166,7 @@ final class GameRunner {
         process.arguments = arguments
         process.currentDirectoryURL = folder
 
-        // Apps start with a short PATH. make needs Homebrew's sdl2-config.
-        var environment = ProcessInfo.processInfo.environment
-        environment["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + (environment["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin")
-        process.environment = environment
+        process.environment = ProcessInfo.processInfo.environment.merging(["PATH": path]) { $1 }
 
         let pipe = Pipe()
         process.standardOutput = pipe
@@ -177,11 +180,8 @@ final class GameRunner {
             let text = String(decoding: data, as: UTF8.self)
             Task { @MainActor in self.append(text) }
         }
-        process.terminationHandler = { [self] finished in
-            let status = finished.terminationStatus
-            let signalled = finished.terminationReason == .uncaughtSignal
-            Task { @MainActor in self.finish(status: status, signalled: signalled) }
-        }
+        let (running, end) = AsyncStream<Never>.makeStream()
+        process.terminationHandler = { _ in end.finish() }
 
         let command = ([executable.lastPathComponent] + arguments).joined(separator: " ")
         append("\n$ \(command)\n")
@@ -198,6 +198,10 @@ final class GameRunner {
             }
             lastResult = nil
             lastFailed = false
+            Task {
+                for await _ in running {}
+                finish(status: process.terminationStatus, signalled: process.terminationReason == .uncaughtSignal)
+            }
         } catch {
             append("Could not start \(executable.lastPathComponent): \(error.localizedDescription)\n")
             self.activity = .idle

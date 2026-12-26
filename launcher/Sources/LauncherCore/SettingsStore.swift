@@ -132,19 +132,23 @@ public final class SettingsStore {
         settings.filter(isModified).count
     }
 
-    /// Moves `zelda3.user.ini` to the Trash, so the game uses `zelda3.ini` again.
-    public func restoreAllDefaults() {
+    /// Moves `zelda3.user.ini` to the Trash, so the game uses `zelda3.ini` again. Returns the
+    /// file's place there.
+    @discardableResult
+    public func restoreAllDefaults() -> URL? {
+        var trashed: NSURL?
         do {
             #if os(tvOS)
             // tvOS has no Trash.
             if hasUserFile { try FileManager.default.removeItem(at: install.userIni) }
             #else
-            if hasUserFile { try FileManager.default.trashItem(at: install.userIni, resultingItemURL: nil) }
+            if hasUserFile { try FileManager.default.trashItem(at: install.userIni, resultingItemURL: &trashed) }
             #endif
             reload()
         } catch {
             lastError = "Could not move zelda3.user.ini to the Trash: \(error.localizedDescription)"
         }
+        return trashed as URL?
     }
 
     // MARK: Key conflicts

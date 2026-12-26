@@ -138,3 +138,43 @@ public enum GamepadButtons {
         }
     }
 }
+
+/// The row of the app's Controller Buttons page that waits for a button on the controller.
+public struct ButtonWait: Equatable, Sendable {
+    /// The row that waits for a button.
+    public private(set) var row: Int?
+    /// On the Apple TV each press on the controller is also a press for the screen, which would
+    /// move the focus or leave the page. So the row that waits keeps the focus, and the screen
+    /// does nothing with a press until the button is up again. Nil at other times.
+    public private(set) var locked: Int?
+    /// Every button was up since the row began to wait: the A that chose the row is not the answer.
+    private var ready = false
+    /// When the lock ends, or nil while the row waits.
+    private var unlockAt: Date?
+    private let locks: Bool
+
+    /// `locks` is true on the Apple TV.
+    public init(locks: Bool) { self.locks = locks }
+
+    /// The player chose a row. Chosen again, it no longer waits.
+    public mutating func choose(_ index: Int) {
+        guard locked == nil else { return }
+        (row, ready) = (row == index ? nil : index, false)
+        if locks { locked = index }
+    }
+
+    /// Back on the remote ends the wait. The controller's B comes here too, and it can come
+    /// before `read` sees the button, so `read` has a moment to take it.
+    public mutating func cancel(now: Date = .now) { if locked != nil, unlockAt == nil { unlockAt = now + 0.3 } }
+
+    /// Takes the button that is down now, "" for none. Returns the row that gets it.
+    public mutating func read(_ pressed: String, now: Date) -> Int? {
+        var chosen: Int?
+        if pressed.isEmpty { ready = true } else if ready { (chosen, row) = (row, nil) }
+        if locked != nil {
+            if row == nil, !pressed.isEmpty { unlockAt = now + 0.3 }
+            if let end = unlockAt, now > end { (row, locked, unlockAt) = (nil, nil, nil) }
+        }
+        return chosen
+    }
+}

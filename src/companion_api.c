@@ -7,6 +7,12 @@
 //
 // The main loop polls it once a frame, between frames, so it reads RAM that is whole and needs no
 // threads. Sockets do not block. A client that cannot keep up with the stream is dropped.
+#ifdef _WIN32
+#include <winsock2.h>  // before types.h, which has its own WORD and DWORD
+#ifdef _MSC_VER
+#pragma comment(lib, "ws2_32.lib")
+#endif
+#endif
 #include "zelda_rtl.h"
 #include "variables.h"
 #include "modern.h"
@@ -17,22 +23,22 @@
 #include <string.h>
 
 #ifdef _WIN32
-
-void CompanionApi_Init(int port) {
-  if (port)
-    fprintf(stderr, "CompanionApi: not on Windows yet\n");
-}
-void CompanionApi_Poll(void) {}
-void CompanionApi_Shutdown(void) {}
-
+#define Api_Error() WSAGetLastError()
+#define kApi_Again WSAEWOULDBLOCK
+static bool Api_DoNotBlock(int fd) { return ioctlsocket(fd, FIONBIO, &(u_long) { 1 }) == 0; }
+static void Api_CloseSocket(int fd) { closesocket(fd); }
 #else
-
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#define Api_Error() errno
+#define kApi_Again EWOULDBLOCK
+static bool Api_DoNotBlock(int fd) { return fcntl(fd, F_SETFL, O_NONBLOCK) != -1; }
+static void Api_CloseSocket(int fd) { close(fd); }
+#endif
 
 #ifdef MSG_NOSIGNAL
 #define kApi_SendFlags MSG_NOSIGNAL  // Linux: a closed client must not stop the game with SIGPIPE
@@ -169,19 +175,19 @@ static const char kApi_Page[] =
   "</script></body></html>\n";
 
 static void Api_Close(ApiClient *cl) {
-  close(cl->fd);
+  Api_CloseSocket(cl->fd);
   cl->fd = -1;
 }
 
 // Sends it all, or drops the client: a local client takes a few kB at once.
 static bool Api_Send(ApiClient *cl, const char *data, int n) {
   while (n > 0) {
-    ssize_t r = send(cl->fd, data, n, kApi_SendFlags);
+    int r = (int)send(cl->fd, data, n, kApi_SendFlags);
     if (r <= 0) {
       Api_Close(cl);
       return false;
     }
-    data += r, n -= (int)r;
+    data += r, n -= r;
   }
   return true;
 }
@@ -246,17 +252,23 @@ void CompanionApi_Init(int port) {
     g_api_clients[i].fd = -1;
   if (port <= 0)
     return;
-  int fd = socket(AF_INET, SOCK_STREAM, 0), one = 1;
+#ifdef _WIN32
+  WSAStartup(MAKEWORD(2, 2), &(WSADATA) { 0 });
+#endif
+  int fd = (int)socket(AF_INET, SOCK_STREAM, 0);
   struct sockaddr_in addr = { 0 };
   addr.sin_family = AF_INET;
   addr.sin_port = htons((uint16)port);
   addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);  // this computer only
+#ifndef _WIN32  // there it lets two programs have the same port
+  int one = 1;
   setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+#endif
   if (fd < 0 || bind(fd, (struct sockaddr *)&addr, sizeof(addr)) < 0 || listen(fd, kApi_Clients) < 0 ||
-      fcntl(fd, F_SETFL, O_NONBLOCK) < 0) {
-    fprintf(stderr, "CompanionApi: cannot serve on 127.0.0.1:%d: %s\n", port, strerror(errno));
+      !Api_DoNotBlock(fd)) {
+    fprintf(stderr, "CompanionApi: cannot serve on 127.0.0.1:%d: %s\n", port, strerror(Api_Error()));
     if (fd >= 0)
-      close(fd);
+      Api_CloseSocket(fd);
     return;
   }
   g_api_listen = fd;
@@ -267,13 +279,13 @@ void CompanionApi_Poll(void) {
   if (g_api_listen < 0)
     return;
   int fd;
-  while ((fd = accept(g_api_listen, NULL, NULL)) >= 0) {
+  while ((fd = (int)accept(g_api_listen, NULL, NULL)) >= 0) {
     ApiClient *cl = NULL;
     for (int i = 0; i < kApi_Clients && !cl; i++)
       if (g_api_clients[i].fd < 0)
         cl = &g_api_clients[i];
-    if (!cl || fcntl(fd, F_SETFL, O_NONBLOCK) < 0) {
-      close(fd);  // full
+    if (!cl || !Api_DoNotBlock(fd)) {
+      Api_CloseSocket(fd);  // full
       continue;
     }
 #ifdef SO_NOSIGPIPE
@@ -289,9 +301,9 @@ void CompanionApi_Poll(void) {
       continue;
     cl->polls++;
     char tmp[256];
-    ssize_t r = recv(cl->fd, cl->streaming ? tmp : cl->request + cl->got,
-                     cl->streaming ? sizeof(tmp) : kApi_RequestMax - 1 - cl->got, 0);
-    if (r == 0 || (r < 0 && errno != EAGAIN && errno != EWOULDBLOCK)) {
+    int r = (int)recv(cl->fd, cl->streaming ? tmp : cl->request + cl->got,
+                      cl->streaming ? sizeof(tmp) : kApi_RequestMax - 1 - cl->got, 0);
+    if (r == 0 || (r < 0 && Api_Error() != kApi_Again)) {
       Api_Close(cl);  // the client left
       continue;
     }
@@ -302,7 +314,7 @@ void CompanionApi_Poll(void) {
       continue;
     }
     if (r > 0) {
-      cl->got += (int)r;
+      cl->got += r;
       cl->request[cl->got] = 0;
     }
     if (strstr(cl->request, "\r\n\r\n") || strstr(cl->request, "\n\n"))
@@ -326,8 +338,6 @@ void CompanionApi_Shutdown(void) {
     if (g_api_clients[i].fd >= 0)
       Api_Close(&g_api_clients[i]);
   if (g_api_listen >= 0)
-    close(g_api_listen);
+    Api_CloseSocket(g_api_listen);
   g_api_listen = -1;
 }
-
-#endif  // _WIN32

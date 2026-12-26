@@ -22,7 +22,7 @@ enum TouchControls: String, CaseIterable {
     /// An iPad is large to hold and play on, so its controls wait until the player wants them.
     @MainActor static var standard: Self { appScene?.traitCollection.userInterfaceIdiom == .pad ? .off : .automatic }
 
-    @MainActor fileprivate static var shows: Bool {
+    @MainActor static var shows: Bool {
         var letters = false
         switch UserDefaults.standard.string(forKey: key).flatMap(Self.init) ?? standard {
         case .automatic: return Host_Controller(&letters) == nil
@@ -55,7 +55,13 @@ public func hostTouchButtons() -> Int32 {
 @_cdecl("Host_SideInsets")
 public func hostSideInsets(_ insets: UnsafeMutablePointer<Float>) {
     (insets[0], insets[1]) = MainActor.assumeIsolated {
-        let safe = gameView?.safeAreaInsets ?? .zero, width = gameView?.bounds.width ?? 1
+        var safe = gameView?.safeAreaInsets ?? .zero
+        let width = gameView?.bounds.width ?? 1
+        // Without the system's bar (`SceneDelegate.m`), a closed iPhone Duo has its camera at the
+        // left end of a strip at the top. Turned around, the camera is at the bottom, clear of the HUD.
+        if #available(iOS 27.1, *), appScene?.keyWindow?.rootViewController?.preferredVerticalBarBehavior == .disabled {
+            safe.left = max(safe.left, safe.top)
+        }
         return (Float(safe.left / width), Float(safe.right / width))
     }
 }

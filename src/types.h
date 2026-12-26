@@ -40,6 +40,7 @@ typedef unsigned int uint;
 #else
 #define countof(a) (sizeof(a)/sizeof(*(a)))
 #define NORETURN
+#undef FORCEINLINE  // windows.h of mingw-w64 defines this too
 #define FORCEINLINE inline
 #define NOINLINE
 #endif

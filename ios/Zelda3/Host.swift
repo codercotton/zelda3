@@ -136,7 +136,8 @@ private struct SetupScreen<Content: View>: View {
             Text("A Link to the Past").font(.system(size: titleSize, weight: .bold, design: .serif)).foregroundStyle(.white)
             content
         }
-        .padding(40)
+        // Not above and below: an iPhone's screen has just the room for all lines.
+        .padding(.horizontal, 40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(LinearGradient(colors: [Color(red: 0.05, green: 0.2, blue: 0.15), Color(red: 0.01, green: 0.06, blue: 0.05)],
                                    startPoint: .top, endPoint: .bottom))
@@ -203,28 +204,8 @@ private struct RomButton: View {
         .buttonStyle(.borderedProminent).tint(gold).foregroundStyle(Color(red: 0.2, green: 0.12, blue: 0.0))
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.data]) { result in
             guard case .success(let url) = result else { return }
-            problem = use(url)
+            problem = install.install(chosen: url)
             if problem == nil { done() }
-        }
-    }
-
-    /// Sets the game's folder up with the ROM (`GameInstall.install`). Returns the problem, or nil.
-    private func use(_ rom: URL) -> String? {
-        let scoped = rom.startAccessingSecurityScopedResource()
-        defer { if scoped { rom.stopAccessingSecurityScopedResource() } }
-        // The file can be in iCloud Drive or another cloud folder and not on this device yet. The
-        // coordinated read brings it here first.
-        var check = Result<RomCheck, Error>.success(.unreadable)
-        var failure: NSError?
-        NSFileCoordinator().coordinate(readingItemAt: rom, options: [], error: &failure) { file in
-            check = Result { try install.install(rom: file) }
-        }
-        if let failure { return failure.localizedDescription }
-        switch check {
-        case .success(.valid): return nil
-        case .success(.wrongVersion): return "This is not the US version, so the game cannot use it."
-        case .success(.unreadable): return "This file cannot be read."
-        case .failure(let error): return error.localizedDescription
         }
     }
 }

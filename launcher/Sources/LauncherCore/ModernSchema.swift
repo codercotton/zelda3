@@ -7,7 +7,7 @@ extension SettingsSchema {
     public static let modernThemes: [(name: String, keys: [String])] = [
         ("Screen", ["WidescreenCamera", "WidescreenHud", "MinimalHud", "SeamlessOverworld", "ZoomOut", "SelectZoom", "WideTitleScreen"]),
         ("Items and combat", ["ItemBar", "ModernMenu", "LockOn", "LockOnToggle", "Jump", "JumpAttack", "Horse", "ControllerVibration"]),
-        ("Maps and secrets", ["DetailedMap", "MapAllSecrets", "FastTravel", "DarkWorldBird", "SecretDetector"]),
+        ("Maps and secrets", ["DetailedMap", "MapAllSecrets", "FogOfWar", "FastTravel", "DarkWorldBird", "SecretDetector"]),
         ("Companion app", ["CompanionApi"]),
     ]
 
@@ -41,6 +41,7 @@ extension SettingsSchema {
         "SelectZoom": [Need(.features, "SeamlessOverworld", "Requires the seamless overworld")],
         "WideTitleScreen": [.widescreen, .renderer],
         "MapAllSecrets": [.detailedMap],
+        "FogOfWar": [.renderer],
         "FastTravel": [.detailedMap],
         "LockOnToggle": [Need(.features, "LockOn", "Requires the lock-on")],
         "JumpAttack": [Need(.features, "Jump", "Requires the jump")],
@@ -48,7 +49,7 @@ extension SettingsSchema {
     ]
 
     /// True when a feature is on: a toggle that is on, or a choice that is not its built-in
-    /// default (`ZoomOut = 100` and `CompanionApi = 0` are off).
+    /// default (`ZoomOut = 100`, `CompanionApi = 0` and `FogOfWar = Off` are off).
     public static func isOn(_ setting: Setting, _ value: String) -> Bool {
         let value = value.trimmingCharacters(in: .whitespaces)
         switch setting.kind {

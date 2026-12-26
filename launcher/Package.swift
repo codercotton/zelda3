@@ -8,12 +8,13 @@ let package = Package(
     products: [.library(name: "LauncherCore", targets: ["LauncherCore"])],
     targets: [
         // Settings file model, settings schema, key names and game folder checks.
-        // No UI code, so the tests can cover all of it.
+        // No UI code but one button that both apps show, so the tests can cover all of it.
         .target(name: "LauncherCore"),
         // The way into the game that the one-app build links into the app's program.
         .target(name: "GameMode"),
         // The SwiftUI app.
         .executableTarget(name: "Zelda3Launcher", dependencies: ["LauncherCore", "GameMode"]),
         .testTarget(name: "LauncherCoreTests", dependencies: ["LauncherCore"]),
+        .testTarget(name: "Zelda3LauncherTests", dependencies: ["Zelda3Launcher"]),
     ]
 )

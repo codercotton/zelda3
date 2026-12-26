@@ -70,6 +70,7 @@ enum {
   kFeatures1_DarkWorldBird = 32768,
   kFeatures1_Horse = 65536,
   kFeatures1_LockOnToggle = 131072,
+  kFeatures1_FogOfWar = 262144,
 };
 
 // These features let Link into the side space of a wide screen: screen x below 0 or from
@@ -222,7 +223,8 @@ void ZoomOam_Set(OamEnt *oam, uint16 x, uint16 y);
 void ZoomOam_Near(int first, int count, int x, int y);
 // Around the code of one object (a sprite, an ancilla, a garnish): the OAM entries that the
 // code changed and did not record take the position nearest to the object, at screen (x, y).
-void ZoomOam_BeforeObject(void);
+// |fogged|: the fog of war hides the object (src/fog.c).
+void ZoomOam_BeforeObject(bool fogged);
 void ZoomOam_AfterObject(int x, int y);
 // Entries [oam, oam + count) belong to text on BG3 (the GAME OVER letters, the fairy of the
 // choice below them): they move with it when a zoomed frame draws it in its middle.

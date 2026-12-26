@@ -67,9 +67,39 @@ codesign --force --sign - "$app"
 # Xcode signs the copy. `clean` is needed: Xcode does not sign again when only that step
 # has new work. With --adhoc, or with no developer identity on this Mac, the app keeps the
 # ad-hoc signature, and its saves do not sync.
+# --release makes the app for other people: Xcode signs it with the team's Developer ID and
+# sends it to Apple, which checks it (notarization). The first time, Xcode makes the
+# certificate and the profile in the developer account.
 signature="ad-hoc signature, no iCloud"
-if [[ "${1:-}" != --adhoc ]] && security find-identity -v -p codesigning | grep -q '"Apple Development: '; then
-  derived="${PWD:h}/build/mac/DerivedData"
+derived="${PWD:h}/build/mac/DerivedData"
+if [[ "${1:-}" == --release ]]; then
+  mkdir -p "$derived"
+  archive="${PWD:h}/build/mac/Zelda3 Launcher.xcarchive" out="${PWD:h}/build/mac/notarized" log="${PWD:h}/build/mac/release.log"
+  rm -rf "$archive" "$out"
+  if ! { xcodebuild -project Zelda3Launcher.xcodeproj -scheme "Zelda3 Launcher" -configuration Release \
+      -derivedDataPath "$derived" -allowProvisioningUpdates -archivePath "$archive" archive &&
+    xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist Resources/ReleaseOptions.plist \
+      -allowProvisioningUpdates; } > "$log" 2>&1; then
+    grep -E "error:|FAILED" "$log" >&2 || true
+    echo "error: Xcode could not sign the app or send it to Apple (build/mac/release.log)" >&2
+    exit 1
+  fi
+  # Apple's check takes some minutes. Until it ends, Xcode gives no app.
+  for try in {1..40}; do
+    xcodebuild -exportNotarizedApp -archivePath "$archive" -exportPath "$out" > "$log" 2>&1 && break
+    sleep 30
+  done
+  if [[ ! -d "$out/${app:t}" ]]; then
+    grep -E "error:|FAILED" "$log" >&2 || true
+    echo "error: no answer from Apple after 20 minutes, or the app did not pass (build/mac/release.log)" >&2
+    exit 1
+  fi
+  rm -rf "$app"
+  ditto "$out/${app:t}" "$app"
+  xcrun stapler validate -q "$app"
+  spctl --assess --type execute "$app"
+  signature="signed with Developer ID and notarized, with iCloud"
+elif [[ "${1:-}" != --adhoc ]] && security find-identity -v -p codesigning | grep -q '"Apple Development: '; then
   mkdir -p "$derived"
   if ! xcodebuild -project Zelda3Launcher.xcodeproj -scheme "Zelda3 Launcher" -configuration Release \
       -derivedDataPath "$derived" -allowProvisioningUpdates -allowProvisioningDeviceRegistration clean build \

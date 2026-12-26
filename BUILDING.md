@@ -1,6 +1,6 @@
 # Building on other systems
 
-These are the steps of [snesrev/zelda3](https://github.com/snesrev/zelda3), by snesrev and the upstream contributors. Thank you. This fork is tested only on macOS, iOS, iPadOS, and tvOS (see `README.md`). Nobody built it on Windows, Linux, or the Nintendo Switch yet. The companion API does not work on Windows.
+These are the steps of [snesrev/zelda3](https://github.com/snesrev/zelda3), by snesrev and the upstream contributors. Thank you. Nobody built this fork with these steps. For the downloads of this fork, with the launchers, see `docs/pc-build.md` (Windows and Linux) and `docs/android-build.md`.
 
 ## 64-bit Windows
 

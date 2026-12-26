@@ -99,11 +99,19 @@ static uint32 Dmap_Rgb(uint16 c) {
 
 // ---- What the player has seen: fog cells and the trail, kept per save slot (A7)
 
-static bool Dmap_Visited(const ModernSlotData *d, int world, int cx, int cy) {
+// The fog of a cell of |cell| pixels, 0 to 256. With the fog of war on (src/fog.c) the map shows
+// that fog. Without it, a big cell is seen when any part of it is.
+static int Dmap_Fog(int world, int cx, int cy, int cell) {
+  if (cell == kModernSlot_FogCellSize)
+    return 256 - Fog_CellClear(world, cx, cy);
   if ((unsigned)cx >= kModernSlot_FogCells || (unsigned)cy >= kModernSlot_FogCells)
-    return true;
-  int i = cy * kModernSlot_FogCells + cx;
-  return d->visited[world][i >> 3] >> (i & 7) & 1;
+    return 0;
+  int n = cell / kModernSlot_FogCellSize;
+  for (int i = 0; i < n * n; i++) {
+    if (ModernSlot_FogClear(world, cx * n + i % n, cy * n + i / n))
+      return 0;
+  }
+  return 256;
 }
 
 // Once per frame of play: the fog cells on screen are seen, and Link's way adds to the trail.
@@ -116,7 +124,8 @@ void DetailedMap_Record(void) {
   int top = Zoom_Active() ? g_zoom.top : 0, bottom = Zoom_Active() ? g_zoom.bottom : 0;
   int x0 = IntMax(BG2HOFS_copy2 - side, 0), x1 = IntMin(BG2HOFS_copy2 + 256 + side, kDmap_World) - 1;
   int y0 = IntMax(BG2VOFS_copy2 - top, 0), y1 = IntMin(BG2VOFS_copy2 + 224 + bottom, kDmap_World) - 1;
-  for (int cy = y0 / kDmap_FogCell; cy <= y1 / kDmap_FogCell; cy++) {
+  bool fog = enhanced_features1 & kFeatures1_FogOfWar;  // it has cells of its own
+  for (int cy = y0 / kDmap_FogCell; cy <= y1 / kDmap_FogCell && !fog; cy++) {
     for (int cx = x0 / kDmap_FogCell; cx <= x1 / kDmap_FogCell; cx++) {
       int i = cy * kModernSlot_FogCells + cx;
       d->visited[world][i >> 3] |= 1 << (i & 7);
@@ -825,6 +834,8 @@ void Dmap_Disc(DmapCanvas *cv, float cx, float cy, float r, uint32 color, int al
   }
 }
 
+uint8 g_host_buttons[4] = { 0, 1, 2, 3 };
+
 // The game's dialogue font: 8x16 characters, 2 bits per pixel, each with its own width.
 static int Dmap_FontCode(char c) {
   if (c >= 'A' && c <= 'Z') return c - 'A';
@@ -841,10 +852,7 @@ static int Dmap_FontCode(char c) {
   case ')': return 70;
   case '\'': return 81;
   case '<': return 90;
-  case 1: return 91;  // the A button
-  case 2: return 92;  // B
-  case 3: return 93;  // X
-  case 4: return 94;  // Y
+  case 1: case 2: case 3: case 4: return kButtonGlyphs + g_host_buttons[c - 1];  // the A, B, X or Y button
   default: return 89;  // space
   }
 }
@@ -859,7 +867,47 @@ static const char *const *Dmap_ExtraGlyph(char c) {
     ".121...", ".121...", ".121...", "121....", "121....", "11.....", NULL };
   static const char *const kColon[] = {
     "....", "....", "....", "....", ".22.", ".22.", "....", "....", "....", ".22.", ".22.", "....", NULL };
-  return c == '%' ? kPercent : c == '/' ? kSlash : c == ':' ? kColon : NULL;
+  static const char *const kPlus[] = {
+    ".......", ".......", ".......", ".......", "..111..", "..121..", "1112111", "1222221",
+    "1112111", "..121..", "..111..", NULL };
+  static const char *const kEquals[] = {
+    ".......", ".......", ".......", ".......", ".......", ".......", "1111111", "1222221",
+    "1111111", "1222221", "1111111", NULL };
+  static const char *const kSemicolon[] = {
+    ".....", ".....", ".....", ".1111", ".1221", ".1221", ".1111", ".....", ".1111", ".1221",
+    ".1221", "11211", "1211.", "111..", NULL };
+  static const char *const kOpen[] = {
+    ".....", "11111", "12221", "12111", "121..", "121..", "121..", "121..", "121..", "121..",
+    "12111", "12221", "11111", NULL };
+  static const char *const kClose[] = {
+    ".....", "11111", "12221", "11121", "..121", "..121", "..121", "..121", "..121", "..121",
+    "11121", "12221", "11111", NULL };
+  static const char *const kUnderline[] = {
+    ".......", ".......", ".......", ".......", ".......", ".......", ".......", ".......",
+    ".......", ".......", "1111111", "1222221", "1111111", NULL };
+  static const char *const kStar[] = {
+    ".......", ".......", "1111111", "1212121", "1122211", "1222221", "1122211", "1212121",
+    "1111111", NULL };
+  static const char *const kBackslash[] = {
+    "......", "111...", "121...", "1211..", "1121..", ".121..", ".1211.", ".1121.", "..121.",
+    "..1211", "..1121", "...121", "...111", NULL };
+  static const char *const kBackquote[] = {
+    ".....", "111..", "1211.", "11211", ".1121", "..111", NULL };
+  switch (c) {
+  case '%': return kPercent;
+  case '/': return kSlash;
+  case ':': return kColon;
+  case '+': return kPlus;
+  case '=': return kEquals;
+  case ';': return kSemicolon;
+  case '[': return kOpen;
+  case ']': return kClose;
+  case '_': return kUnderline;
+  case '*': return kStar;
+  case '\\': return kBackslash;
+  case '`': return kBackquote;
+  default: return NULL;
+  }
 }
 
 int Dmap_TextWidth(const char *s, int scale) {
@@ -1048,30 +1096,33 @@ static void Dmap_DrawGoals(DmapCanvas *cv, int mx, int my, int mw, int mh) {
 // Fog: land the player has not seen is dark and grey. Its edge is soft: the fog of the four
 // nearest cells is blended.
 static void Dmap_DrawFog(DmapCanvas *cv, int mx, int my, int mw, int mh) {
-  const ModernSlotData *d = ModernSlot_Data();
+  int cell = enhanced_features1 & kFeatures1_FogOfWar ? kModernSlot_FogCellSize : kDmap_FogCell;
+  int cells = kDmap_World / cell, row_cy = INT32_MIN;
+  // The fog of the cells -2 to |cells| + 1 of two rows. Past the world there is none.
+  static int16 rows[2][kModernSlot_FogSide + 4];
   float z = g_dmap_zoom, left = g_dmap_vx - mw / z * 0.5f, top = g_dmap_vy - mh / z * 0.5f;
   static int16 col_cell[4096];
   static uint8 col_frac[4096];
   mw = IntMin(mw, 4096);
   for (int x = 0; x < mw; x++) {
-    float f = (left + (x + 0.5f) / z) / kDmap_FogCell - 0.5f;
+    float f = (left + (x + 0.5f) / z) / cell - 0.5f;
     int c = (int)floorf(f);
     col_cell[x] = c, col_frac[x] = (uint8)((f - c) * 255);
   }
   for (int y = 0; y < mh; y++) {
-    float f = (top + (y + 0.5f) / z) / kDmap_FogCell - 0.5f;
+    float f = (top + (y + 0.5f) / z) / cell - 0.5f;
     int cy = (int)floorf(f), ty = (int)((f - cy) * 256);
     uint32 *dst = &cv->px[(my + y) * cv->pitch + mx];
-    int last = INT32_MIN, a = 0, b = 0, c = 0, e = 0;
-    for (int x = 0; x < mw; x++) {
-      int cx = col_cell[x];
-      if (cx != last) {
-        last = cx;
-        a = Dmap_Visited(d, g_dmap_world, cx, cy) ? 0 : 256;
-        b = Dmap_Visited(d, g_dmap_world, cx + 1, cy) ? 0 : 256;
-        c = Dmap_Visited(d, g_dmap_world, cx, cy + 1) ? 0 : 256;
-        e = Dmap_Visited(d, g_dmap_world, cx + 1, cy + 1) ? 0 : 256;
+    if (cy != row_cy) {
+      row_cy = cy;
+      for (int i = 0; i < 2 * (cells + 4); i++) {
+        int cx = i / 2 - 2, r = cy + i % 2;
+        rows[i % 2][i / 2] = cx < 0 || cx >= cells || r < 0 || r >= cells ? 0 : Dmap_Fog(g_dmap_world, cx, r, cell);
       }
+    }
+    for (int x = 0; x < mw; x++) {
+      int cx = IntMin(IntMax(col_cell[x] + 2, 0), cells + 2);
+      int a = rows[0][cx], b = rows[0][cx + 1], c = rows[1][cx], e = rows[1][cx + 1];
       if ((a | b | c | e) == 0)
         continue;
       int tx = col_frac[x];

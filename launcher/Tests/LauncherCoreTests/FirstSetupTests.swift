@@ -58,7 +58,7 @@ struct FirstSetupTests {
     @Test func theSettingsComeBackAfterTheFolderIsEmptied() throws {
         let install = try makeFolder()
         defer { try? FileManager.default.removeItem(at: install.folder) }
-        let suite = "zelda3-test-\(UUID().uuidString)"
+        let suite = install.folder.appending(path: "defaults").path(percentEncoded: false)
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
 

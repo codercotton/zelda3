@@ -2612,6 +2612,8 @@ void RenderText_Draw_Finish() {  // 8eca35
 }
 
 void VWF_RenderSingle(int c) {  // 8ecab8
+  if (c >= kButtonGlyphs && c < kButtonGlyphs + 4)
+    c = kButtonGlyphs + g_host_buttons[c - kButtonGlyphs];
   if (c != 0x59)
     sound_effect_2 = 12;
   vwf_line_speed_cur = vwf_line_speed;

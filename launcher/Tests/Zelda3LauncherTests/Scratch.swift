@@ -1,0 +1,1 @@
+../LauncherCoreTests/Scratch.swift
