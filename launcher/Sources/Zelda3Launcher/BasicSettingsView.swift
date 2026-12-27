@@ -1,7 +1,8 @@
 import LauncherCore
 import SwiftUI
 
-/// The Settings sheet: the style (Modern, Classic widescreen, Classic or Custom) and the controls.
+/// The Settings sheet: the style (Modern, Classic widescreen, Classic or Custom), the 3D look,
+/// music, Link's look and the controls.
 /// Full screen is on from the first-launch setup; the Advanced window changes it. Advanced opens every setting; a change there to a setting a style manages makes
 /// the style Custom.
 struct BasicSettingsView: View {
@@ -26,6 +27,13 @@ struct BasicSettingsView: View {
                                 ? "Your own mix of settings. Change them in Advanced, or choose a style above to start again from it."
                                 : "Change any setting in Advanced to make your own mix.",
                              isSelected: current == nil) { openAdvanced(.modern) }
+                }
+                Section("Picture") {
+                    Toggle(isOn: Binding(get: { store.diorama }, set: { store.diorama = $0 })) {
+                        Text("3D look")
+                        Text("The world leans back like a small model on a table, with shadows and soft edges. Hearts, text and menus stay flat and sharp. Works with every style.")
+                    }
+                    .disabled(!store.hasDiorama && !store.diorama)
                 }
                 Section("Music") {
                     Toggle(isOn: Binding(get: { store.musicMode != nil }, set: { music.turn($0, in: store) })) {

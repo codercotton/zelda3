@@ -37,6 +37,7 @@ cp "$bin" "$app/Contents/MacOS/Zelda3Launcher"
 # The debug map names each object file with the full path of this Mac's build folder.
 strip -S "$app/Contents/MacOS/Zelda3Launcher"
 cp ../zelda3.ini "$app/Contents/Resources/zelda3.ini"
+cp -R ../shaders "$app/Contents/Resources/shaders"
 cp Resources/Info.plist "$app/Contents/Info.plist"
 cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 # The licenses of zelda3, LakeSnes and Opus ask for their text beside a copy of the program.

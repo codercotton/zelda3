@@ -218,7 +218,7 @@ static void ConfigurePpuSideSpace() {
 // it does not hold the whole SNES screen (Zoom_RoomView). The PPU then draws a bigger frame
 // that holds the view and the SNES screen, and the view is cut out of it.
 enum { kZoomCutLines = 768 };
-static uint32 g_zoom_cut_buf[kPpuXPixels * kZoomCutLines];
+static uint32 g_zoom_cut_buf[2][kPpuXPixels * kZoomCutLines];  // the frame, and the world picture
 
 float g_host_side_insets[2];
 
@@ -241,7 +241,7 @@ void ZeldaDrawPpuFrame(uint8 *pixel_buffer, size_t pitch, uint32 render_flags) {
   int cut_x = IntMax(-left, 0), cut_y = IntMax(-top, 0);
   bool cut = zoom && (left < 0 || right < 0 || top < 0 || bottom < 0);
   uint8 *view_buffer = pixel_buffer;
-  size_t view_pitch = pitch;
+  size_t view_pitch = pitch, view_world = ppu->worldOffset;
   Zoom_SetScreenOrigin(left, top);
   ppu->hudCutLeft = ppu->hudCutRight = 0;
   if (cut) {
@@ -250,6 +250,8 @@ void ZeldaDrawPpuFrame(uint8 *pixel_buffer, size_t pitch, uint32 render_flags) {
     side = (left + right + 1) >> 1, shift_x = left - side;
     ppu->hudCutRight += 2 * side - left - right;
     pixel_buffer = (uint8 *)g_zoom_cut_buf, pitch = kPpuXPixels * sizeof(uint32);
+    if (view_world)
+      ppu->worldOffset = sizeof(g_zoom_cut_buf[0]);
     assert(side <= kPpuExtraLeftRight && top + 224 + bottom < kZoomCutLines);
   }
   // The HUD in the corners starts 14 pixels from the frame's sides.
@@ -328,6 +330,10 @@ void ZeldaDrawPpuFrame(uint8 *pixel_buffer, size_t pitch, uint32 render_flags) {
     int w = 256 + 2 * g_zoom.side, h = 224 + g_zoom.top + g_zoom.bottom;
     for (int y = 0; y < h; y++)
       memcpy(view_buffer + y * view_pitch, pixel_buffer + (y + cut_y) * pitch + cut_x * sizeof(uint32), w * sizeof(uint32));
+    for (int y = 0; view_world && y < h; y++)
+      memcpy(view_buffer + view_world + y * view_pitch,
+             pixel_buffer + ppu->worldOffset + (y + cut_y) * pitch + cut_x * sizeof(uint32), w * sizeof(uint32));
+    ppu->worldOffset = view_world;
     // The frame is the view again, for what draws on it after the PPU.
     ppu->extraLeftRight = g_zoom.side;
     ppu->frameShiftX = left - cut_x - g_zoom.side;

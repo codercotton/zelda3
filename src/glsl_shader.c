@@ -243,7 +243,7 @@ static bool GlslPass_Compile(GlslPass *p, uint type, const uint8 *data, size_t s
   static const char kVertexPrefix[] =   "#define VERTEX\n#define PARAMETER_UNIFORM\n";
   static const char kFragmentPrefixCore[] = "#define FRAGMENT\n#define PARAMETER_UNIFORM\n";
   static const char kFragmentPrefixEs[] = "#define FRAGMENT\n#define PARAMETER_UNIFORM\n" \
-					"precision mediump float;";
+					"precision mediump float;\n";
   const GLchar *strings[3];
   GLint lengths[3];
   char buffer[256];
@@ -342,6 +342,9 @@ static void GlslShader_GetUniforms(GlslShader *gs) {
     GlslTexture *t = gs->first_texture;
     for (int j = 0; t != NULL; t = t->next, j++)
       p->unif.Texture[j] = glGetUniformLocation(program, t->id);
+    p->unif.WorldTexture = glGetUniformLocation(program, "WorldTexture");
+    p->unif.HasWorld = glGetUniformLocation(program, "HasWorld");
+    gs->wants_world |= p->unif.WorldTexture >= 0;
     for (GlslParam *pa = gs->first_param; pa != NULL; pa = pa->next)
       pa->uniform[pass_idx] = glGetUniformLocation(program, pa->id);
   }
@@ -551,6 +554,9 @@ static void GlslShader_SetShaderVars(GlslShader *gs, RenderCtx *ctx, int pass) {
   int tctr = 0;
   for (GlslTexture *t = gs->first_texture; t; t = t->next, tctr++)
     RenderCtx_SetTexture(ctx, p->unif.Texture[tctr], t->gl_texture);
+  RenderCtx_SetTexture(ctx, p->unif.WorldTexture, gs->world_texture ? gs->world_texture : gs->pass[0].gl_texture);
+  if (p->unif.HasWorld >= 0)
+    glUniform1i(p->unif.HasWorld, gs->world_texture != 0);
   // PassX uniforms
   for (int i = 1; i < pass; i++)
     RenderCtx_SetGlslTextureUniform(ctx, &p->unif.Pass[i], gs->pass[i].width, gs->pass[i].height, gs->pass[i].gl_texture);
@@ -597,11 +603,11 @@ void GlslShader_Render(GlslShader *gs, GlTextureWithSize *tex, int viewport_x, i
       glBindTexture(GL_TEXTURE_2D, p->gl_texture);
       if (p->srgb_framebuffer) {
         glEnable(GL_FRAMEBUFFER_SRGB);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_SRGB8_ALPHA8, p->width, p->height, 0, GL_RGBA, GL_UNSIGNED_INT_8_8_8_8, NULL);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_SRGB8_ALPHA8, p->width, p->height, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
       } else {
         glTexImage2D(GL_TEXTURE_2D, 0, p->float_framebuffer ? GL_RGBA32F : GL_RGBA,
                      p->width, p->height, 0, GL_RGBA,
-                     p->float_framebuffer ? GL_FLOAT : GL_UNSIGNED_INT_8_8_8_8, NULL);
+                     p->float_framebuffer ? GL_FLOAT : GL_UNSIGNED_BYTE, NULL);  // Ours: OpenGL ES has no 8_8_8_8
       }
       glViewport(0, 0, p->width, p->height);
       glBindFramebuffer(GL_FRAMEBUFFER, p->gl_fbo);

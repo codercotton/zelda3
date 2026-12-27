@@ -134,6 +134,12 @@ void ModernOverlay_Draw(uint8 *pixels, int pitch, int width, int height, int sca
   OverlayCtx ctx = { pixels, pitch, width, height, scale, 0, width };
   SecretGem_Draw(&ctx);
   LockOn_Draw(&ctx);
+  if (g_zenv.ppu->worldOffset) {
+    // The marks around an enemy are part of the world: a shader moves them with the enemy.
+    OverlayCtx world = ctx;
+    world.pixels += g_zenv.ppu->worldOffset;
+    LockOn_Draw(&world);
+  }
   if (ItemBar_IsOpen())
     ItemBar_Draw(&ctx);
   else

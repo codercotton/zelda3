@@ -71,6 +71,28 @@ struct BundledGameTests {
         #expect(try String(contentsOf: install.userIni, encoding: .utf8) == "[General]\r\nAutosave = 1\r\n")
     }
 
+    @Test func prepareCopiesTheShadersAndKeepsThePlayersOwn() throws {
+        let (app, root) = try makeApp()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let install = try #require(GameInstall.bundled(in: app, folder: root.appending(path: "Support/Zelda3")))
+        let inApp = app.bundleURL.appending(path: "Contents/Resources/shaders", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: inApp, withIntermediateDirectories: true)
+        try "new".write(to: inApp.appending(path: "diorama.glslp"), atomically: true, encoding: .utf8)
+        func text(_ name: String) throws -> String {
+            try String(contentsOf: install.folder.appending(path: "shaders/\(name)"), encoding: .utf8)
+        }
+
+        try install.prepare()
+        #expect(try text("diorama.glslp") == "new")
+
+        // A copy from an older app is replaced. A shader the player added stays.
+        try "old".write(to: install.folder.appending(path: "shaders/diorama.glslp"), atomically: true, encoding: .utf8)
+        try "mine".write(to: install.folder.appending(path: "shaders/crt.glsl"), atomically: true, encoding: .utf8)
+        try install.prepare()
+        #expect(try text("diorama.glslp") == "new")
+        #expect(try text("crt.glsl") == "mine")
+    }
+
     @Test func aSourceFolderAboveTheAppWinsOverTheGameInside() throws {
         let (app, root) = try makeApp()
         defer { try? FileManager.default.removeItem(at: root) }

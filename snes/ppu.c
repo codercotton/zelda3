@@ -58,6 +58,7 @@ void ppu_reset(Ppu* ppu) {
   ppu->hudShiftY = 0;
   ppu->hudCutLeft = ppu->hudCutRight = 0;
   ppu->textShiftX = ppu->textShiftY = 0;
+  ppu->worldOffset = 0;
   ppu->irisOn = false;
   ppu->objPosOn = false;
   ppu->outsideFill = NULL;
@@ -176,6 +177,11 @@ static inline void ClearBackdrop(PpuPixelPrioBufs *buf) {
 }
 
 
+// The top byte of a pixel while the world picture is on (Ppu.worldOffset), else 0.
+static inline uint32 PpuWorldTag(Ppu *ppu, PpuZbufType z) {
+  return ppu->worldOffset ? (uint32)(z & 0xff00) << 16 : 0;
+}
+
 // The width of the frame left and right of the SNES screen.
 static inline int PpuViewLeft(Ppu *ppu) {
   return ppu->extraLeftRight + ppu->frameShiftX;
@@ -246,7 +252,7 @@ static void PpuFillOutside(Ppu *ppu, int line, uint32 *dst, int x, int n) {
       if (ppu->lineHasActors && ppu->seamObjPixelSrc[obj + i - ppu->objBuffer.data] == kPpuActorSrc)
         color = ppu->actorCgram[v & 0xf];
       dst[i] = ppu->brightnessMult[color & 0x1f] << 16 | ppu->brightnessMult[(color >> 5) & 0x1f] << 8 |
-               ppu->brightnessMult[(color >> 10) & 0x1f];
+               ppu->brightnessMult[(color >> 10) & 0x1f] | PpuWorldTag(ppu, obj[i]);
     }
   }
 }
@@ -297,12 +303,31 @@ static void PpuRunLine(Ppu *ppu, int line) {
   }
 }
 
+static void PpuRunTopLine(Ppu *ppu, int line);
+
+// Draws a line with |run|, and draws it again in the world picture when that is on.
+static void PpuRunLineAndWorld(Ppu *ppu, int line, void (*run)(Ppu *ppu, int line)) {
+  run(ppu, line);
+  if (ppu->worldOffset == 0)
+    return;
+  uint8 main_layers = ppu->screenEnabled[0], sub_layers = ppu->screenEnabled[1];
+  ppu->screenEnabled[0] &= ~4, ppu->screenEnabled[1] &= ~4;
+  ppu->renderBuffer += ppu->worldOffset;
+  run(ppu, line);
+  ppu->renderBuffer -= ppu->worldOffset;
+  ppu->screenEnabled[0] = main_layers, ppu->screenEnabled[1] = sub_layers;
+}
+
 void ppu_runLine(Ppu *ppu, int line) {
   if (line != 0)
-    PpuRunLine(ppu, line);
+    PpuRunLineAndWorld(ppu, line, &PpuRunLine);
 }
 
 void ppu_runTopLine(Ppu *ppu, int line) {
+  PpuRunLineAndWorld(ppu, line, &PpuRunTopLine);
+}
+
+static void PpuRunTopLine(Ppu *ppu, int line) {
   // A line above the shown space is black, but the HUD or shifted text can be on it.
   ppu->lineHidden = 1 - line > ppu->extraTopCur;
   if (!(ppu->renderFlags & kPpuRenderFlags_NewRenderer))
@@ -1337,7 +1362,7 @@ static NOINLINE void PpuDrawWholeLine(Ppu *ppu, uint y) {
         uint32 color = own_colors ? PpuSeamPixelColor(ppu, 0, i) : ppu->cgram[ppu->bgBuffers[0].data[i] & 0xff];
         dst[0] = ppu->brightnessMult[color & clip_color_mask] << 16 |
                  ppu->brightnessMult[(color >> 5) & clip_color_mask] << 8 |
-                 ppu->brightnessMult[(color >> 10) & clip_color_mask];
+                 ppu->brightnessMult[(color >> 10) & clip_color_mask] | PpuWorldTag(ppu, ppu->bgBuffers[0].data[i]);
       } while (dst++, ++i < right);
     } else {
       uint8 *half_color_map = ppu->halfColor ? ppu->brightnessMultHalf : ppu->brightnessMult;
@@ -1372,7 +1397,7 @@ static NOINLINE void PpuDrawWholeLine(Ppu *ppu, uint y) {
             b += b2;
           }
         }
-        dst[0] = color_map[b] | color_map[g] << 8 | color_map[r] << 16;
+        dst[0] = color_map[b] | color_map[g] << 8 | color_map[r] << 16 | PpuWorldTag(ppu, ppu->bgBuffers[0].data[i]);
       } while (dst++, ++i < right);
     }
   } while (cw_clip_math >>= 1, ++windex < cwin.nr);

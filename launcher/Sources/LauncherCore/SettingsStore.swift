@@ -102,15 +102,16 @@ public final class SettingsStore {
         write(preset.values(current: value))
     }
 
-    /// The first-launch setup: the default style and full screen (`Preset.firstLaunchValues`).
+    /// The first-launch setup: the default style, full screen (`Preset.firstLaunchValues`) and
+    /// the 3D look.
     public func applyFirstLaunch() {
         reloadIfChangedOnDisk()
-        write(Preset.firstLaunchValues(current: value))
+        write(Preset.firstLaunchValues(current: value) + (hasDiorama ? dioramaValues : []))
     }
 
     /// Sets the values in one save. Always writes the file, so the game reads these settings
     /// from now on.
-    private func write(_ values: [(setting: Setting, value: String)]) {
+    func write(_ values: [(setting: Setting, value: String)]) {
         reloadIfChangedOnDisk()
         var next = document
         for (setting, value) in values {

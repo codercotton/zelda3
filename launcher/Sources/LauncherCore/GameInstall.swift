@@ -15,7 +15,8 @@ public struct GameInstall: Equatable, Sendable {
     /// What `binary` gets before the game's own arguments: `--game` in the one-app build.
     public let arguments: [String]
     public static let gameArgument = "--game"
-    /// The one-app build: the app's own `zelda3.ini`, which `prepare()` copies into the folder.
+    /// The one-app build: the app's own `zelda3.ini`, which `prepare()` copies into the folder,
+    /// with the `shaders` folder beside it.
     public let bundledIni: URL?
 
     public init(folder: URL) {
@@ -49,17 +50,28 @@ public struct GameInstall: Equatable, Sendable {
         return GameInstall(folder: folder, bundledBinary: binary, bundledIni: ini)
     }
 
-    /// For the one-app build: makes the folder and puts the app's `zelda3.ini` in it,
-    /// because the game reads its settings from its current folder. A copy that
-    /// differs (from an older app) is replaced; the launcher never writes `zelda3.ini`.
-    /// A source folder needs nothing.
+    /// For the one-app build: makes the folder and puts the app's `zelda3.ini` and shaders in
+    /// it, because the game reads them from its current folder. A copy that differs (from an
+    /// older app) is replaced; the launcher never writes `zelda3.ini`. Other files in `shaders`
+    /// are the player's and stay. A source folder needs nothing.
     public func prepare() throws {
         guard let bundledIni else { return }
-        try FileManager.default.createDirectory(at: saves, withIntermediateDirectories: true)
-        let template = try Data(contentsOf: bundledIni)
-        if (try? Data(contentsOf: templateIni)) != template {
-            try template.write(to: templateIni, options: .atomic)
+        let fm = FileManager.default
+        try fm.createDirectory(at: saves, withIntermediateDirectories: true)
+        try Self.copy(bundledIni, to: templateIni)
+        let shaders = bundledIni.deletingLastPathComponent().appending(path: "shaders", directoryHint: .isDirectory)
+        guard fm.fileExists(atPath: shaders.path(percentEncoded: false)) else { return }
+        let copies = folder.appending(path: "shaders", directoryHint: .isDirectory)
+        try fm.createDirectory(at: copies, withIntermediateDirectories: true)
+        for shader in try fm.contentsOfDirectory(at: shaders, includingPropertiesForKeys: nil) {
+            try Self.copy(shader, to: copies.appending(path: shader.lastPathComponent))
         }
+    }
+
+    /// Writes the file only when the copy is missing or differs.
+    private static func copy(_ file: URL, to copy: URL) throws {
+        let data = try Data(contentsOf: file)
+        if (try? Data(contentsOf: copy)) != data { try data.write(to: copy, options: .atomic) }
     }
 
     /// The default settings that ship with the game. The launcher never writes it.

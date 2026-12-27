@@ -38,6 +38,7 @@ The launcher has three styles. **Modern** turns the features on, except a few ch
 - Zoom out, up to twice as much of the world, outdoors and indoors. You can change it while you play.
 - A seamless overworld: Link walks from one area to the next with no stop. Doors between dungeon rooms do not stop the game either, when zoom out is on.
 - A HUD that hides until something on it changes.
+- A 3D look: the world leans back like a small model on a table, with shadows and soft edges. The hearts and the text stay flat and sharp.
 
 **Maps and menus**
 

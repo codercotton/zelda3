@@ -8,12 +8,14 @@
 
 /* Begin PBXBuildFile section */
 		5A0000000000000000000007 /* zelda3.ini in Resources */ = {isa = PBXBuildFile; fileRef = 5A0000000000000000000006 /* zelda3.ini */; };
+		5A0000000000000000000017 /* shaders in Resources */ = {isa = PBXBuildFile; fileRef = 5A0000000000000000000016 /* shaders */; };
 		5A0000000000000000000015 /* LauncherCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5A0000000000000000000014 /* LauncherCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		5A0000000000000000000004 /* Zelda3.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Zelda3.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A0000000000000000000006 /* zelda3.ini */ = {isa = PBXFileReference; lastKnownFileType = text; name = zelda3.ini; path = ../zelda3.ini; sourceTree = SOURCE_ROOT; };
+		5A0000000000000000000016 /* shaders */ = {isa = PBXFileReference; lastKnownFileType = folder; name = shaders; path = ../shaders; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -41,6 +43,7 @@
 			children = (
 				5A0000000000000000000005 /* Zelda3 */,
 				5A0000000000000000000006 /* zelda3.ini */,
+				5A0000000000000000000016 /* shaders */,
 				5A0000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -122,6 +125,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5A0000000000000000000007 /* zelda3.ini in Resources */,
+				5A0000000000000000000017 /* shaders in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

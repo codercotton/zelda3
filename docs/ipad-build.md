@@ -6,13 +6,14 @@
 
 - `Zelda3`: the game, with SDL2 built in. It links only system frameworks.
 - `zelda3.ini`: the default settings (the template).
+- `shaders/`: the shader of the 3D look, from the repo's folder.
 - The launcher's shared Swift code (`launcher/Sources/LauncherCore`, linked as a local package): the ROM check, the settings file and the save sync.
 - The icon: `ios/Zelda3/Assets.xcassets`, drawn by `launcher/Scripts/make-icon.swift`.
 
 ## Build it
 
 1. `tools/ios/build-sdl2.sh [iphoneos] [iphonesimulator]` builds SDL2 as a static library for the device and for the simulator (arm64) in `build/sdl2-ios`. It builds SDL2's own Xcode project. The SDL2 release is the one the Mac build uses (`tools/sdl2-source.sh`: the version, the SHA-256 and the download). It skips an SDK whose library of that version is already built.
-2. `tools/ios/build-game.sh [iphoneos] [iphonesimulator]` builds the game as `build/ios/<sdk>/libzelda3.a`. It runs the Makefile's compile rules on a fresh copy of the sources, so the objects of a normal `make` stay as they are. It leaves out `src/opengl.c` and `src/glsl_shader.c`. It skips a library that is newer than the sources.
+2. `tools/ios/build-game.sh [iphoneos] [iphonesimulator]` builds the game as `build/ios/<sdk>/libzelda3.a`. It runs the Makefile's compile rules on a fresh copy of the sources, so the objects of a normal `make` stay as they are. It skips a library that is newer than the sources.
 3. The Xcode project runs `build-game.sh` as its first build phase. Then it compiles `ios/Zelda3/` and links both libraries.
 
 For the simulator:
@@ -55,7 +56,7 @@ The game reads its settings, assets and saves from its current folder. In the ap
 
 The player can also put `zelda3.sfc` in the folder with the Files app. Then the app shows no data screen, and writes the first settings in the same way. The saves come from iCloud. A `zelda3.user.ini` from the Mac can be copied by hand.
 
-The app copies `zelda3.ini` at each start, so the template is always the one of the app.
+The app copies `zelda3.ini` and the `shaders` folder at each start, so they are always the ones of the app.
 
 A device with the ROM in its folder gives its `zelda3_assets.dat` to the player's iCloud. A device with no ROM only gets the file, so an old copy from iCloud never goes back over a newer one (`syncGameData` in `Host.swift`).
 
@@ -72,7 +73,7 @@ xcrun simctl get_app_container booted com.tenneytech.zelda3 data
 - iPadOS ends an app that is not in front with no quit event. So the scene delegate asks the game for its autosave when the game loses the focus (`sceneWillResignActive:`; `Zelda3_Autosave` in `src/main.c`, with `Autosave = 1`), and then syncs the saves. A window of another app over the game takes the focus and leaves the app in the foreground, so a save at the background came too late or not at all.
 - The game stands still while the app is not in front: the main loop runs no frames and pauses the sound while SDL2 marks the window minimized. The game's `main` has the name `zelda3_main` here: the build passes `-DZELDA3_MAIN=zelda3_main`, and `src/main.c` renames its `main` when `ZELDA3_MAIN` is set.
 - The app ends itself when the game returns. SDL2 does not end an app when `main` returns, and the app would stay open on a black screen.
-- The SDL renderer always draws, with Metal (`__IPHONEOS__` in `src/main.c`). iPadOS has no desktop OpenGL, so `OutputMethod = OpenGL` and `Shader` do nothing. The game draws in the app's whole window at its full resolution, so `Fullscreen`, `WindowSize` and `WindowScale` do nothing.
+- The SDL renderer draws, with Metal. iPadOS has no desktop OpenGL, so `OutputMethod = OpenGL` means OpenGL ES 3 here (`__IPHONEOS__` in `src/main.c`). The 3D look needs it for its shader (`docs/modern-features.md`). Apple deprecates OpenGL ES, but the iOS 27 SDK still has it. When it does not start, the SDL renderer draws without the shader. The game draws in the app's whole window at its full resolution, so `Fullscreen`, `WindowSize` and `WindowScale` do nothing.
 - A wide frame takes the shape of the device's screen. When `ExtendedAspectRatio` names a wide shape (`16:9`, `16:10`, `18:9`), the game uses the screen's own shape in its place, up to the widest frame the game can draw (448 pixels, 2:1, so an iPhone with a longer screen keeps narrow bars at the sides). `4:3` stays 4:3, and `ZoomOut` works as on the Mac.
 - A frame with the screen's shape fills the screen to the last pixel. The frame has a whole, even number of pixels, so it is up to 2 pixels narrower than the screen's shape. The game then draws without the fixed shape (as `IgnoreAspectRatio = 1` does), and the picture stretches over that difference, under 1%. A frame that does not take the screen's shape (4:3, or the widest frame on a phone) keeps its bars.
 - The SDL renderer's texture is larger than most frames: it also holds the zoomed frames and the detailed maps. With `LinearFiltering = 1` the filter reads one texel past the frame's right and bottom edges, where an older, larger frame can lie. So each frame also writes a copy of its last column and row there (`SdlRenderer_EndDraw` in `src/main.c`). The Mac's `OutputMethod = SDL` uses the same code.
@@ -124,12 +125,12 @@ For the player:
 
 1. Touch the screen. A gear button shows at the top right for 4 seconds. It also shows for 4 seconds when the game starts.
 2. Touch the gear. The game stands still, and the Settings panel shows over it. With a controller and the modern start menu, there is a second way: press Start, press up from the highest item of a column to the Settings entry, and press A.
-3. Choose a style (Modern, Classic widescreen, Classic), turn on Orchestral Music (`docs/icloud-music.md`), choose Link's look (`docs/icloud-sprites.md`), open Controller Buttons, choose when the on-screen controls show, or open a group under "Every setting" (Modern, General, Graphics, Sound, Features).
+3. Choose a style (Modern, Classic widescreen, Classic), turn on the 3D Look, turn on Orchestral Music (`docs/icloud-music.md`), choose Link's look (`docs/icloud-sprites.md`), open Controller Buttons, choose when the on-screen controls show, or open a group under "Every setting" (Modern, General, Graphics, Sound, Features).
 4. Touch Done, or touch outside the panel. The game goes on at the same place. After a change it starts again in place first: about a second of black, then the same frame with the new settings.
 
 Controller Buttons shows the controller's name, and the 12 places of `[GamepadMap]` `Controls` with what each does in the game. For a Switch controller (a Switch Pro Controller, a pair of Joy-Cons, or a pad that iPadOS takes as one, such as an 8BitDo pad in Switch mode) the rows show the letters on the controller: the file's `B` shows as A, `A` as B, `Y` as X and `X` as Y. For every other controller they show the file's names. Touch a row, then press the button on the controller. A button that is down when you touch the row counts only after it was up. A button that another row had changes places with it, because the game gives a controller button to one place only. Reset to Defaults writes the template's map.
 
-The screen shows the settings that work on an iPad. It leaves out `Fullscreen`, the window size and scale, `IgnoreAspectRatio`, `OutputMethod`, the shader and other files, `DisplayPerfInTitle`, `CompanionApi`, the numbers that only the Mac's Advanced window edits, and the keyboard map. The aspect ratio is one switch, "Wide picture": on writes `16:9`, and the game then takes the screen's own shape.
+The screen shows the settings that work on an iPad. It leaves out `Fullscreen`, the window size and scale, `IgnoreAspectRatio`, `OutputMethod` and the shader (the 3D Look switch sets both), other files, `DisplayPerfInTitle`, `CompanionApi`, the numbers that only the Mac's Advanced window edits, and the keyboard map. The aspect ratio is one switch, "Wide picture": on writes `16:9`, and the game then takes the screen's own shape.
 
 How it works:
 
@@ -148,6 +149,7 @@ How it works:
 - With only the ROM in the folder: the app writes `zelda3.user.ini` with the Modern style, and the game starts.
 - The Home button: the game saves slot 0 and stands still (0.12 s of CPU time in 5 s). Back in front it runs again (1.03 s in 5 s).
 - iCloud: the simulator has no account. The app prints `iCloud: not available` and goes on.
+- The 3D look (2026-12-25; iPad Pro 11-inch (M5), iPhone 18 Pro and Apple TV 4K, version 27.2): the picture is the Mac's, with the HUD flat and in its place. The switch on, off and on again in Settings, each with a start in place, and the Home button and back. With no OpenGL ES context (forced in the debugger) the game draws with the SDL renderer. The simulator draws OpenGL ES on the CPU, so the game is very slow there with the 3D look. Not checked: a real device, and so the speed and the battery.
 - With the ROM: the game builds `zelda3_assets.dat`, byte-equal to the Mac's file.
 - With the template only: the intro plays, 256 x 224, with bars at the sides.
 - With a copy of the player's `zelda3.user.ini` and `saves`: the save loads, and the picture fills the screen, with the HUD corners and the zoom out. One room is checked.
