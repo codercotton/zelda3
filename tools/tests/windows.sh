@@ -123,7 +123,7 @@ if [[ "$1" == game ]]; then
   mkdir -p $base/plays $base/game/saves
   cp zelda3.ini zelda3.sfc zelda3_assets.dat $base/game/
   cp -R saves/ref $base/game/saves/
-  jobs=() checks=(classic.sh rumble.py landing.py doors.py seamless.py lockon.py horse.py maps.py fog.py)
+  jobs=() checks=(classic.sh rumble.py landing.py doors.py seamless.py lockon.py horse.py maps.py fog.py tablet.py)
   for check in $checks; do
     tools/tests/$check $base/game tools/tests/record_runner.py > $out/$check.log 2>&1 & jobs+=$!
   done

@@ -167,6 +167,8 @@ gh release create v$V --repo $REPO --title "Version $V" --notes-file notes.md \
   ../zelda3-release/build/release/*
 ```
 
+One slow upload stops the whole command, and then there is no release (0.2, 2026-12-26). In that case make the release with `--draft` and no files, send each file with `gh release upload v$V <file> --repo $REPO --clobber`, compare the checksums, and publish it with `gh release edit v$V --repo $REPO --draft=false --latest`.
+
 The notes need five things: what is new, "bring your own ROM", the link to `docs/install.md`, what is not tested, and the thanks to snesrev.
 
 ## 7. Look at it as a stranger

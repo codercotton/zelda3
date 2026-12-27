@@ -30,6 +30,7 @@ builds.
 | `horse.py` | The horse, in 132 random rides from 11 saves. She needs the Master Sword, comes when Link calls, and stands only on open ground. Link gets on only with A in front of her. Speeds, breath and leaps keep their limits, and she never goes indoors. | 11 s |
 | `maps.py` | The detailed maps. At 28 places the world map equals the game's own picture. The game stands still while a map is open, whatever the player presses there. Every floor of the 14 dungeons shows its rooms, and each of the 277 secrets has its place. | 20 s |
 | `fog.py` | The fog of war, in 69 random walks from ten saves, with each distance, with zoom out and without. The game runs the same as with no fog. Land near Link is as bright as with no fog, land far from him that he never saw is dark, and the HUD does not change. The dark hides enemies, not a stone or an arrow. The cleared land is there in the next game, in its own world only. | 12 s |
+| `tablet.py` | Link gets the medallion of the Ether and the Bombos tablet, in classic and with 51 sizes of the view. He stands still in that scene, so a medallion that falls beside him hangs the game. In Agahnim's room, where the original drops one too, it falls where the original puts it. | 9 s |
 
 `docs/testing.md` is the front page of all the tests: what to run when, on every platform. The apps have pages of their own:
 

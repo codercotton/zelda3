@@ -6035,8 +6035,9 @@ int AncillaAdd_FallingPrize(uint8 a, uint8 item_idx, uint8 yv) {  // 898bc1
     y = kFallingItem_Y[item_idx] + BG2VOFS_copy2;
     // The Ether and Bombos tablets: the table puts the prize on Link with the original camera.
     // With another camera (extended view, zoom) it lands out of his reach, and he can't move
-    // while the spell plays. Then place it by Link's own position.
-    if ((uint16)(y - link_y_coord + 0x10) > 0x20)
+    // while the spell plays. Then place it by Link's own position. He touches it down to 11
+    // pixels below. Indoors it stays: the original drops an Ether medallion in Agahnim's room.
+    if (!player_is_indoors && (uint16)(y - link_y_coord + 16) > 27)
       y = link_y_coord - 2;
   }
   Ancilla_SetXY(k, x, y);

@@ -16,13 +16,13 @@
     </Rectangle>
     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
       <Image Width="170" Height="170" AutomationProperties.AccessibilityView="Raw"><Image.Source><SvgImageSource UriSource="ms-appx:///icon.svg" RasterizePixelWidth="680" RasterizePixelHeight="680" /></Image.Source></Image>
-      <TextBlock Text="THE LEGEND OF ZELDA" FontFamily="Georgia" FontSize="17" CharacterSpacing="350" Foreground="#FFD661" HorizontalAlignment="Center" />
+      <TextBlock Text="THE LEGEND OF ZELDA" FontSize="13" FontWeight="SemiBold" CharacterSpacing="538" Foreground="#D9FFD661" HorizontalAlignment="Center" Margin="0,14,0,0" />
       <Grid HorizontalAlignment="Center">
-        <TextBlock Text="A Link to the Past" FontFamily="Georgia" FontSize="50" FontWeight="Bold" />
-        <!-- The script goes from the end of "Past" on to the right. -->
+        <TextBlock Text="A Link to the Past" FontFamily="Georgia" FontSize="46" FontWeight="Bold" />
+        <!-- The script goes on to the right from under "Past", as on the Mac: DefinitiveMark there. -->
         <TextBlock Text="Definitive Version" FontFamily="Segoe Script" FontSize="27" FontWeight="Bold" Foreground="{StaticResource GoldFill}"
                    HorizontalAlignment="Right" VerticalAlignment="Bottom" TextWrapping="NoWrap">
-          <TextBlock.RenderTransform><CompositeTransform TranslateX="124" TranslateY="24" Rotation="-8" /></TextBlock.RenderTransform>
+          <TextBlock.RenderTransform><CompositeTransform TranslateX="128" TranslateY="46" Rotation="-8" /></TextBlock.RenderTransform>
         </TextBlock>
       </Grid>
     </StackPanel>

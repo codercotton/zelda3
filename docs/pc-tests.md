@@ -37,7 +37,7 @@ The same on Linux, for ARM and for Intel and AMD. Add `arm64` or `x64` for one o
 |---|---|
 | `build` | Only the programs |
 | `pc` | `pc.sh` there, on the machine's desktop |
-| `game` | `run.sh` there: all nine checks, with all their plays |
+| `game` | `run.sh` there: all ten checks, with all their plays |
 | `package` | The downloads for players, in `build/linux` |
 | `scenes <folder> [S1 M2 ...]` | Plays the download of `KIND` (`arm64` or `x64`). Run `package` and `pc` first: it plays the file in `build/linux`, and the scenes of the music use a server of `pc` |
 | `launcher <folder> [setup play ...]` | Plays the launcher in the download of `KIND`. Run `package` and `pc` first |
@@ -54,6 +54,11 @@ The same on Linux, for ARM and for Intel and AMD. Add `arm64` or `x64` for one o
 - Do not touch a machine while its scenes run. The player needs the keyboard focus.
 - Close a launcher that is open on the Linux desktop before `launcher`. GTK allows one of it at a time, so the test's launcher would only wake that one.
 - Keep the Mac unlocked, with its display on, for the `scenes` and the `launcher` of Windows. On 2026-12-26 the game drew 60 pictures a second there until the display went off, and 10 after that. An older download did the same, so it was not the program. `P6-speed`, `M7-edge`, `M9-title` and most parts of the launcher then fail, because all comes too late. With the Mac unlocked again, all of them passed. Linux does not mind.
+- The same happens while other windows of the Mac lie over the Windows machine. Bring it to the front first: `open` its `.pvm` file. A full-screen machine can stay in its own space.
+- A test that you stop on the Mac goes on inside the machine and takes the mouse and the keys from the next one. End its `powershell.exe` and `zelda3.exe` there, or its `zelda3-launcher` on Linux, before you start again.
+- Each command that you send to Windows opens a console window there. Send none while the launcher's test runs.
+- In the Linux machine the launcher for Intel and AMD shows a missing picture in place of the Triforce: Rosetta cannot load the library for SVG pictures (`librsvg2-common`) there. Do not add that library to its list by hand, or the launcher hangs.
+- The Linux launcher's test stops with "Couldn't connect to accessibility bus" when `/run/user/1000/at-spi` in the machine is empty: the service runs, but its socket is gone. Start the machine again, or start the test's `python3` with `dbus-run-session --` in place of `DBUS_SESSION_BUS_ADDRESS`.
 - `P6-speed` can read 61 to 62 on Windows when the machine has a very large screen (6720x3780). The start is slow there, and the game runs a little faster until it has caught up, which is by design. From 10 seconds after the start it is 60.0. On a screen of 1920x1080 the test passes as it is.
 - When `recomp` ends on Windows with no line of a check, run it again. The pipe of `prlctl` into the machine can break off, and the files do not all arrive (1 of 3 tries with the same archive).
 

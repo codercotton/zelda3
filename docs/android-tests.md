@@ -20,7 +20,7 @@ It installs the debug app and plays it on the device with that serial (`adb devi
 tools/tests/android_game.sh emulator-5554
 ```
 
-It runs the nine checks of `run.sh` on the device: the same C code, built by the NDK, on Android's own C library. `fog.py` leaves out its look at the save file there. Run `tools/tests/run.sh` first, because it makes the game folder. Add the names of checks to run only those, such as `lockon.py`.
+It runs the ten checks of `run.sh` on the device: the same C code, built by the NDK, on Android's own C library. `fog.py` leaves out its look at the save file there. Run `tools/tests/run.sh` first, because it makes the game folder. Add the names of checks to run only those, such as `lockon.py`.
 
 To save time, give each of two emulators half of the parts. The parts need nothing from each other.
 

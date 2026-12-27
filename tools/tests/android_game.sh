@@ -11,7 +11,7 @@ export ANDROID_SERIAL="$1"
 # can wait for its turn until its time is over.
 export PYTHON_CPU_COUNT=14
 shift
-[ $# -gt 0 ] || set -- classic.sh rumble.py landing.py doors.py seamless.py lockon.py horse.py maps.py fog.py
+[ $# -gt 0 ] || set -- classic.sh rumble.py landing.py doors.py seamless.py lockon.py horse.py maps.py fog.py tablet.py
 tools/android/build-runner.sh
 home=/data/local/tmp/zelda3
 adb shell "rm -rf $home; mkdir -p $home"
